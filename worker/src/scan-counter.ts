@@ -44,7 +44,7 @@ export class ScanCounter extends DurableObject {
   }
 
   // US dollar exchange rates from Frankfurter (European Central Bank rates, free, no key; the same source as
-  // Matt's Convrt app). One shared copy for the site; refreshed at most every maxAgeMs.
+  // the owner's Convrt app). One shared copy for the site; refreshed at most every maxAgeMs.
   async fxRates(maxAgeMs: number): Promise<FxRates> {
     const cached = await this.ctx.storage.get<FxRates>("fx-v2");
     if (cached && Date.now() - Date.parse(cached.fetched_at) < maxAgeMs) return cached;
@@ -189,7 +189,7 @@ function shape(v: unknown): string {
   return typeof v;
 }
 
-// Currencies offered in Settings (Matt, 2026-12-06). US dollars is the base.
+// Currencies offered in Settings (owner, 2026-12-06). US dollars is the base.
 export const FX_CURRENCIES = ["GBP", "JPY", "PHP", "MXN", "CAD"];
 
 export interface FxRates {

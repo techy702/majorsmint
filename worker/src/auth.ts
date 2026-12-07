@@ -1,10 +1,10 @@
 // Accounts, passwords and sessions. Passwords use PBKDF2-SHA256 (100,000 iterations, the Workers maximum).
 // Sessions are random 32-byte tokens; only their SHA-256 is stored. A session ends after 30 minutes with no
-// activity (Matt, 2026-12-06): every signed-in request pushes the end time back. The website sends the token in an
+// activity (owner, 2026-12-06): every signed-in request pushes the end time back. The website sends the token in an
 // HttpOnly cookie; the iPhone app sends it as "Authorization: Bearer <token>".
 
 const PBKDF2_ITERATIONS = 100_000;
-// Idle timeout per session: website 30 minutes, iPhone app 60 minutes (Matt, 2026-12-06).
+// Idle timeout per session: website 30 minutes, iPhone app 60 minutes (owner, 2026-12-06).
 export const WEB_IDLE_MINUTES = 30;
 export const APP_IDLE_MINUTES = 60;
 // Only write the new end time when at least this much of the 30 minutes has passed, to save database writes.

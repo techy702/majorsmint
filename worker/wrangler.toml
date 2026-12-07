@@ -5,7 +5,7 @@ compatibility_flags = ["nodejs_compat"]
 workers_dev = false         # off since majorsmint.com went live (2026-12-06)
 preview_urls = false
 
-# Live at majorsmint.com (Cloudflare zone in Matt's account). www redirects to the bare domain.
+# Live at majorsmint.com (Cloudflare zone in the owner's account). www redirects to the bare domain.
 routes = [
   { pattern = "majorsmint.com", custom_domain = true },
   { pattern = "www.majorsmint.com", custom_domain = true },
@@ -27,13 +27,13 @@ fallthrough = true
 [vars]
 MODEL = "claude-opus-5-5"
 EFFORT = "medium"            # Opus 5.5 default; raise to "high" if accuracy needs it
-DAILY_SCAN_LIMIT = "100"     # site-wide safety limit per UTC day, shared by all accounts (Matt, 2026-12-06)
-FREE_SCANS_PER_24H = "3"     # per account, rolling 24 hours (Matt, 2026-12-06)
+DAILY_SCAN_LIMIT = "100"     # site-wide safety limit per UTC day, shared by all accounts (owner, 2026-12-06)
+FREE_SCANS_PER_24H = "3"     # per account, rolling 24 hours (owner, 2026-12-06)
 PREMIUM_SCANS_PER_24H = "50" # per account, rolling 24 hours; Premium is switched on by the admin
 INPUT_USD_PER_MTOK = "4"     # Opus 5.5 list price, for the per-scan cost estimate
 OUTPUT_USD_PER_MTOK = "20"
 NOTIFY_FROM = "majorsmint@revtechdynamics.com"   # sign-up emails come from here
-NOTIFY_TO = "founder@revtechdynamics.com"        # and go here (Matt, 2026-12-06)
+NOTIFY_TO = "founder@revtechdynamics.com"        # and go here (owner, 2026-12-06)
 
 # Secrets (never in this file):
 #   npx wrangler secret put ANTHROPIC_API_KEY

@@ -156,7 +156,7 @@ function publicUser(user: User) {
   return { id: user.id, email: user.email, is_admin: user.is_admin === 1, tier: user.tier };
 }
 
-// ---------- plans: Free 3 scans per 24 hours, Premium 50 (Matt, 2026-12-06) ----------
+// ---------- plans: Free 3 scans per 24 hours, Premium 50 (owner, 2026-12-06) ----------
 // Premium is switched on by the admin. The admin account gets the Premium limit.
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -202,7 +202,7 @@ async function deleteAccount(c: Ctx): Promise<Response> {
 
 // ---------- admin ----------
 
-// Admin actions need the admin account AND the admin key (Cloudflare secret ADMIN_KEY, set by Matt), sent by the
+// Admin actions need the admin account AND the admin key (Cloudflare secret ADMIN_KEY, set by the owner), sent by the
 // admin page in the x-admin-key header. With no key set, admin actions are refused.
 async function requireAdmin(c: Ctx): Promise<User | Response> {
   const user = await currentUser(c);

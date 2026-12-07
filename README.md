@@ -17,7 +17,7 @@ checking, a rough grade and a rough value. Coins are read by Claude (Anthropic).
 - `scripts/analyze.sh`: signs in and sends one coin from the command line; saves the result in `test-results/`.
 - `ios/`: SwiftUI iPhone app (iOS 17+). Generate the Xcode project with `cd ios && xcodegen generate`.
 
-## Plans (Matt, 2026-12-06)
+## Plans (owner, 2026-12-06)
 Every account is **Free** (3 scans per rolling 24 hours) or **Premium** (50 per rolling 24 hours). The admin
 switches Premium on by hand on `/admin` (no payments; the iPhone app will use App Store purchases later). The
 admin account gets the Premium limit. Each scan is recorded in the `scans` table; a scan whose Anthropic call
@@ -34,7 +34,7 @@ expires 2027-12-06).
 
 ## Admin key
 Admin actions (`/api/admin/*`, used by `/admin`) need the admin account signed in AND the admin key, a Cloudflare
-secret Matt sets: `npx wrangler secret put ADMIN_KEY`. The admin page asks for it and keeps it only for that browser
+secret the owner sets: `npx wrangler secret put ADMIN_KEY`. The admin page asks for it and keeps it only for that browser
 tab (sessionStorage), sending it as `x-admin-key`. With no key set, admin actions are refused.
 
 ## Accounts
