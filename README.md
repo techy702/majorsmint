@@ -65,7 +65,7 @@ admin page says whether it was sent; a failed email does not undo the approval.
 | `GET /api/me` | signed in | `{user, daily_scan_limit}` |
 | `POST /api/analyze` | signed in | scans one coin (below) |
 | `GET /api/spot` | signed in | live gold and silver prices, USD per troy ounce |
-| `GET /api/fx` | signed in | US dollar exchange rates for GBP, JPY, PHP, MXN |
+| `GET /api/fx` | signed in | US dollar exchange rates for GBP, JPY, PHP, MXN, CAD |
 | `GET /api/market` | signed in | past year of daily average prices and 30-day open/high/low/close, gold and silver |
 | `GET /api/admin/users` | admin | all accounts, pending first |
 | `POST /api/admin/users/:id/approve` (or `reject`, `disable`) | admin | changes an account's status |
@@ -94,7 +94,8 @@ Price history (`/api/market`) uses gold-api.com's keyed endpoints (`GOLD_API_KEY
 last good copy is kept. Without the key the page says price history is not switched on. The user can type over them; if the source is down, they type them in.
 
 ## Currencies
-Settings can show money in US dollars (default), British pounds, Japanese yen, Philippine pesos or Mexican pesos.
+Settings can show money in US dollars (default), British pounds, Japanese yen, Philippine pesos, Mexican pesos or
+Canadian dollars.
 Everything is worked out in US dollars and converted in the browser using `GET /api/fx`: rates from Frankfurter
 (European Central Bank, free, no key; the same source as the Convrt app), one shared copy in the Durable Object,
 refreshed at most every 6 hours (about 4 calls a day). Price charts stay in US dollars unless "Charts in my

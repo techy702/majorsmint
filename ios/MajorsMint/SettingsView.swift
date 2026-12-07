@@ -114,7 +114,7 @@ struct AboutView: View {
                 Text("Photograph the front and back of a coin to see its year, mint mark, metal content, melt value, known varieties to check, a rough grade and an estimated value range.")
                 Text("Coins are read by Claude, an AI model made by Anthropic. Values are estimates, not appraisals. Doubled-die and other die varieties cannot be confirmed from a phone photo, so the app lists ones to check with the coin in hand. Have anything that looks valuable checked by a coin dealer before selling.")
                 Text("Photos are used only to read the coin and are not stored. Your scan history stays on this phone. Live gold and silver prices come from gold-api.com. No ads, analytics or trackers.")
-                Text("Prices can be shown in US dollars, British pounds, Japanese yen, Philippine pesos or Mexican pesos (Settings).")
+                Text("Prices can be shown in US dollars, British pounds, Japanese yen, Philippine pesos, Mexican pesos or Canadian dollars (Settings).")
                 VStack(alignment: .leading, spacing: 4) {
                     Text("© 2026 RevTech Dynamics LLC").font(.footnote).foregroundStyle(Theme.muted)
                     Text("Currency options idea: credit to my wonderful niece, Faythe. Thanks, Faythe!").font(.caption2).foregroundStyle(Theme.muted)

@@ -80,7 +80,7 @@ final class SessionStore {
 final class AppSettings {
     static let currencies: [(code: String, name: String)] = [
         ("USD", "US dollar ($)"), ("GBP", "British pound (£)"), ("JPY", "Japanese yen (¥)"),
-        ("PHP", "Philippine peso (₱)"), ("MXN", "Mexican peso (MX$)"),
+        ("PHP", "Philippine peso (₱)"), ("MXN", "Mexican peso (MX$)"), ("CAD", "Canadian dollar (CA$)"),
     ]
 
     var currency: String = UserDefaults.standard.string(forKey: "currency") ?? "USD" {

@@ -47,7 +47,7 @@ function toast(msg) {
 // Everything is worked out in US dollars. Settings can show money in another currency, converted at the
 // European Central Bank rate from Frankfurter (one shared copy on the server, refreshed every 6 hours).
 // Price charts stay in US dollars unless "Charts in my currency" is switched on.
-const CURRENCIES = { USD: "US dollar", GBP: "British pound", JPY: "Japanese yen", PHP: "Philippine peso", MXN: "Mexican peso" };
+const CURRENCIES = { USD: "US dollar", GBP: "British pound", JPY: "Japanese yen", PHP: "Philippine peso", MXN: "Mexican peso", CAD: "Canadian dollar" };
 let fx = null; // { rates: { USD: 1, GBP: 0.77, ... }, rate_date, source }
 let currency = CURRENCIES[store.get("mm_currency")] ? store.get("mm_currency") : "USD";
 let chartsLocal = store.get("mm_charts_local") === "1";
