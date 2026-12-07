@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Majors Mint · Majors Coin Labs</title>
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/icon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-flat" viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="5" rx="1"/><ellipse cx="12" cy="10" rx="5" ry="2"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="i-retake" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M5 15l4-5 4 3 6-7"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3"/><path d="M10 8l-4 4 4 4M6 12h10"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+</svg>
+
+<!-- ================= Signed out ================= -->
+<div class="auth hidden" id="authView">
+  <div class="box">
+    <div class="brandhead">
+      <img src="/assets/logo.svg" alt="">
+      <h1>Majors Mint</h1>
+      <p>by Majors Coin Labs</p>
+    </div>
+    <div class="panel">
+      <div class="seg" role="tablist" aria-label="Sign in or create an account">
+        <button role="tab" id="tabLogin" aria-selected="true">Sign in</button>
+        <button role="tab" id="tabRegister" aria-selected="false">Create account</button>
+      </div>
+      <form id="loginForm">
+        <label class="field"><span>Email</span><input id="loginEmail" type="email" autocomplete="username" required></label>
+        <label class="field"><span>Password</span><input id="loginPassword" type="password" autocomplete="current-password" required></label>
+        <button class="btn primary full" type="submit">Sign in</button>
+        <p class="note">Forgot your password? Ask the site owner to reset it.</p>
+      </form>
+      <form id="registerForm" class="hidden">
+        <label class="field"><span>Email</span><input id="regEmail" type="email" autocomplete="username" required></label>
+        <label class="field"><span>Password, at least 10 characters</span><input id="regPassword" type="password" autocomplete="new-password" minlength="10" required></label>
+        <label class="field"><span>Type the password again</span><input id="regPassword2" type="password" autocomplete="new-password" minlength="10" required></label>
+        <button class="btn primary full" type="submit">Create account</button>
+        <p class="note">New accounts are approved by hand before they can scan.</p>
+      </form>
+      <p class="msg" id="authMsg" role="status"></p>
+    </div>
+    <p class="footline">Majors Mint by Majors Coin Labs, a product of RevTech Dynamics LLC · &copy; 2026 RevTech Dynamics LLC · <a href="/about">About</a> · <a href="/privacy">Privacy</a></p>
+  </div>
+</div>
+
+<!-- ================= Signed in ================= -->
+<div class="app hidden" id="appView">
+  <header class="topbar">
+    <img class="logo" src="/assets/logo.svg" alt="">
+    <span class="name">Majors Mint</span>
+    <span class="sp"></span>
+    <span class="chip hide-m" id="whoChip"><svg class="i"><use href="#i-user"/></svg><span id="whoEmail"></span></span>
+    <button class="chip blue btnchip" id="topSpot" title="Live silver price, used for melt value" data-nav="prices">Silver …</button>
+  </header>
+
+  <nav class="side" aria-label="Main">
+    <button class="nav" data-nav="scan"><svg class="i"><use href="#i-scan"/></svg><span>Scan</span></button>
+    <button class="nav" data-nav="history"><svg class="i"><use href="#i-history"/></svg><span>History</span></button>
+    <button class="nav" data-nav="prices"><svg class="i"><use href="#i-chart"/></svg><span>Prices</span></button>
+    <button class="nav" data-nav="settings"><svg class="i"><use href="#i-settings"/></svg><span>Settings</span></button>
+    <button class="nav" data-nav="about"><svg class="i"><use href="#i-info"/></svg><span>About</span></button>
+    <a class="nav hidden" id="adminNav" href="/admin"><svg class="i"><use href="#i-shield"/></svg><span>Admin</span></a>
+    <div class="grow"></div>
+    <button class="nav" id="logoutSide"><svg class="i"><use href="#i-logout"/></svg><span>Sign out</span></button>
+    <div class="foot">Majors Mint by Majors Coin Labs, a product of RevTech Dynamics LLC<br>&copy; 2026 RevTech Dynamics LLC<br><a href="/privacy">Privacy</a> · <a href="/about">About page</a></div>
+  </nav>
+
+  <main id="main">
+
+    <!-- ============ SCAN ============ -->
+    <section class="screen" id="s-scan" aria-labelledby="h-scan">
+      <h1 id="h-scan">Scan a coin</h1>
+      <p class="sub">Add one photo of the front and one of the back.</p>
+      <div class="planline" id="planLine" hidden></div>
+      <div class="slots">
+        <div class="slot panel" data-side="front">
+          <h2>Front <small>Obverse, the &ldquo;heads&rdquo; side</small></h2>
+          <div class="zone" data-zone>
+            <div class="drop">
+              <svg class="i ico"><use href="#i-image"/></svg>
+              <div class="hint" style="margin:10px 0 16px">Drag a photo here</div>
+              <div class="row">
+                <button class="btn primary" data-choose><svg class="i"><use href="#i-image"/></svg>Choose photo</button>
+                <button class="btn" data-camera><svg class="i"><use href="#i-camera"/></svg>Use camera</button>
+              </div>
+            </div>
+            <div class="preview">
+              <div class="stage" data-stage></div>
+              <span class="added"><svg class="i"><use href="#i-check"/></svg>Front photo added</span>
+              <div class="row">
+                <button class="btn sm" data-adjust>Adjust crop</button>
+                <button class="btn sm" data-choose>Replace</button>
+                <button class="btn sm" data-remove>Remove</button>
+              </div>
+            </div>
+          </div>
+          <input class="sr" type="file" accept="image/*" data-file tabindex="-1" aria-hidden="true">
+          <input class="sr" type="file" accept="image/*" capture="environment" data-cam tabindex="-1" aria-hidden="true">
+        </div>
+        <div class="slot panel" data-side="back">
+          <h2>Back <small>Reverse, the &ldquo;tails&rdquo; side</small></h2>
+          <div class="zone" data-zone>
+            <div class="drop">
+              <svg class="i ico"><use href="#i-image"/></svg>
+              <div class="hint" style="margin:10px 0 16px">Drag a photo here</div>
+              <div class="row">
+                <button class="btn primary" data-choose><svg class="i"><use href="#i-image"/></svg>Choose photo</button>
+                <button class="btn" data-camera><svg class="i"><use href="#i-camera"/></svg>Use camera</button>
+              </div>
+            </div>
+            <div class="preview">
+              <div class="stage" data-stage></div>
+              <span class="added"><svg class="i"><use href="#i-check"/></svg>Back photo added</span>
+              <div class="row">
+                <button class="btn sm" data-adjust>Adjust crop</button>
+                <button class="btn sm" data-choose>Replace</button>
+                <button class="btn sm" data-remove>Remove</button>
+              </div>
+            </div>
+          </div>
+          <input class="sr" type="file" accept="image/*" data-file tabindex="-1" aria-hidden="true">
+          <input class="sr" type="file" accept="image/*" capture="environment" data-cam tabindex="-1" aria-hidden="true">
+        </div>
+      </div>
+      <div class="tips">
+        <div class="tip"><svg class="i"><use href="#i-flat"/></svg><div><b>Flat surface</b><span>Lay the coin on a plain table or cloth.</span></div></div>
+        <div class="tip"><svg class="i"><use href="#i-sun"/></svg><div><b>Good light</b><span>Soft, even light. Avoid glare and shadows. No flash.</span></div></div>
+        <div class="tip"><svg class="i"><use href="#i-frame"/></svg><div><b>Fill the frame</b><span>Get close so the date and mint mark are sharp.</span></div></div>
+      </div>
+      <div class="go">
+        <button class="btn primary big" id="identify" disabled>Identify coin</button>
+        <span class="note" id="goNote" style="margin:0">Add both photos to continue.</span>
+      </div>
+      <div class="errbox hidden" id="scanError"><svg class="i"><use href="#i-alert"/></svg><div id="scanErrorText"></div></div>
+    </section>
+
+    <!-- ============ ANALYZING ============ -->
+    <section class="screen" id="s-analyzing" aria-labelledby="h-an">
+      <div class="an">
+        <h1 id="h-an">Reading your coin</h1>
+        <p class="sub">This usually takes about 15 seconds.</p>
+        <div class="thumbs" id="anThumbs"></div>
+        <div class="bar indet" role="progressbar" aria-label="Reading the coin"><i></i></div>
+        <ol class="steps">
+          <li class="active"><span class="st"></span><span class="tx">Reading date and mint mark, checking composition and known varieties, estimating value</span></li>
+        </ol>
+        <p class="note">Photos are sent only to read the coin. They are not stored.</p>
+      </div>
+    </section>
+
+    <!-- ============ RESULTS ============ -->
+    <section class="screen" id="s-results" aria-labelledby="h-res"><div id="resultBody"></div></section>
+
+    <!-- ============ HISTORY ============ -->
+    <section class="screen" id="s-history" aria-labelledby="h-hist">
+      <h1 id="h-hist">History</h1>
+      <p class="sub">Saved in this browser only.</p>
+      <div class="tools">
+        <input type="search" id="hSearch" placeholder="Search by year, coin, or mint" aria-label="Search history">
+        <select id="hSort" aria-label="Sort history">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="val">Highest value</option>
+          <option value="name">Name A to Z</option>
+        </select>
+        <span class="label" id="hCount"></span>
+      </div>
+      <div class="hgrid" id="hGrid"></div>
+    </section>
+
+    <!-- ============ PRICES ============ -->
+    <section class="screen" id="s-prices" aria-labelledby="h-prices">
+      <h1 id="h-prices">Gold and silver prices</h1>
+      <p class="sub" id="spotNote">Loading live prices…</p>
+      <div class="quotes">
+        <div class="panel quote"><div class="label">Gold, per troy ounce</div><div class="v" id="qGold">…</div><div class="d" id="qGoldD"></div></div>
+        <div class="panel quote"><div class="label">Silver, per troy ounce</div><div class="v" id="qSilver">…</div><div class="d" id="qSilverD"></div></div>
+      </div>
+      <p class="note" id="qNote" style="margin:-8px 0 18px"></p>
+      <div id="historyBody">
+        <div class="tabs" id="range" role="group" aria-label="Time range">
+          <button data-days="30" aria-pressed="false">1 month</button>
+          <button data-days="182" aria-pressed="false">6 months</button>
+          <button data-days="365" aria-pressed="true">1 year</button>
+        </div>
+        <div class="charts">
+          <div class="panel" id="chartGold"></div>
+          <div class="panel" id="chartSilver"></div>
+        </div>
+        <p class="note" id="marketNote"></p>
+      </div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="screen" id="s-settings" aria-labelledby="h-set">
+      <h1 id="h-set">Settings</h1>
+      <p class="sub">Stored in this browser.</p>
+      <div class="set">
+        <div class="rowx">
+          <div><b>Currency</b><span class="d">Prices, melt values and value estimates are shown in this currency, converted from US dollars at the European Central Bank rate.</span></div>
+          <select id="currency" class="selectx" aria-label="Currency">
+            <option value="USD">US dollar ($)</option>
+            <option value="GBP">British pound (£)</option>
+            <option value="JPY">Japanese yen (¥)</option>
+            <option value="PHP">Philippine peso (₱)</option>
+            <option value="MXN">Mexican peso (MX$)</option>
+          </select>
+        </div>
+        <div class="rowx">
+          <div><b>Charts in my currency</b><span class="d">Price history charts stay in US dollars unless this is on. Older days are converted at today's rate, so they are approximate.</span></div>
+          <button class="switch" id="chartsSw" role="switch" aria-checked="false" aria-label="Charts in my currency"></button>
+        </div>
+        <div class="rowx">
+          <div><b>Silver price, in US dollars</b><span class="d">Used to work out melt value. Filled in from live prices each visit; you can type your own.</span></div>
+          <label class="spot" style="margin:0;font-size:1rem">$ <input class="num lg" id="spotSilver" type="number" inputmode="decimal" step="0.01" min="0" aria-label="Silver price per troy ounce"> /oz</label>
+        </div>
+        <div class="rowx">
+          <div><b>Gold price, in US dollars</b><span class="d">Used for gold coins.</span></div>
+          <label class="spot" style="margin:0;font-size:1rem">$ <input class="num lg" id="spotGold" type="number" inputmode="decimal" step="0.01" min="0" aria-label="Gold price per troy ounce"> /oz</label>
+        </div>
+        <div class="rowx">
+          <div><b>Large text</b><span class="d">Makes all text and buttons bigger.</span></div>
+          <button class="switch" id="largeSw" role="switch" aria-checked="false" aria-label="Large text"></button>
+        </div>
+        <div class="rowx">
+          <div><b>Clear history</b><span class="d" id="clrD">Removes every saved scan from this browser. This cannot be undone.</span></div>
+          <div class="inline-confirm" id="clrWrap"><button class="btn danger" id="clrBtn">Clear history</button></div>
+        </div>
+        <div class="rowx hidden" id="adminRow">
+          <div><b>Admin</b><span class="d">Approve new accounts and reset passwords.</span></div>
+          <a class="btn" href="/admin"><svg class="i"><use href="#i-shield"/></svg>Open admin</a>
+        </div>
+        <div class="rowx">
+          <div><b>Your plan</b><span class="d" id="setPlan">…</span></div>
+          <span class="chip blue" id="setPlanChip">…</span>
+        </div>
+        <div class="rowx" id="deleteRow">
+          <div><b>Delete account</b><span class="d" id="delD">Permanently removes your account and its scan records. Your history in this browser is cleared too. This cannot be undone.</span></div>
+          <div class="inline-confirm" id="delWrap"></div>
+        </div>
+        <div class="rowx">
+          <div><b>Signed in</b><span class="d" id="setEmail"></span></div>
+          <button class="btn" id="logoutSet"><svg class="i"><use href="#i-logout"/></svg>Sign out</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="screen" id="s-about" aria-labelledby="h-about">
+      <h1 id="h-about">About</h1>
+      <p class="sub">Majors Mint</p>
+      <div class="set">
+        <div class="panel aboutp">
+          <div class="brandline">
+            <img src="/assets/logo.svg" alt="" style="width:64px;height:64px">
+            <div><b style="font-size:1.2rem">Majors Mint</b><br><span class="label">by Majors Coin Labs, a product of RevTech Dynamics LLC</span></div>
+          </div>
+          <p>Photograph the front and back of a coin to see its year, mint mark, metal content, melt value, known varieties to check, a rough grade and an estimated value range.</p>
+          <p>Coins are read by Claude, an AI model made by Anthropic. Values are estimates, not appraisals. Doubled-die and other die varieties cannot be confirmed from a phone photo, so the app lists ones to check with the coin in hand. Have anything that looks valuable checked by a coin dealer before selling.</p>
+          <p>Photos are used only to read the coin and are not stored. Your scan history stays in your browser. Live gold and silver prices come from gold-api.com. No ads, analytics or trackers.</p>
+          <p>Prices can be shown in US dollars, British pounds, Japanese yen, Philippine pesos or Mexican pesos (Settings).</p>
+          <p><a class="btn" href="/privacy">Read the privacy page</a></p>
+          <p class="note">&copy; 2026 RevTech Dynamics LLC<br><span class="credit">Currency options idea: credit to my wonderful niece, Faythe. Thanks, Faythe!</span></p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Crop: frame the coin before scanning -->
+<div class="cropper hidden" id="cropper" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
+  <div class="cropbox panel">
+    <h2 id="cropTitle">Frame the coin</h2>
+    <p class="note" style="margin:0 0 14px">Drag and zoom until the coin fills the circle. Turn it so the date reads upright.</p>
+    <div class="cropview" id="cropView">
+      <img id="cropImg" alt="Photo to crop" draggable="false">
+      <div class="cropguide" aria-hidden="true"></div>
+    </div>
+    <label class="zoomrow"><span class="label">Zoom</span><input type="range" id="cropZoom" min="1" max="8" step="0.01" value="1" aria-label="Zoom"></label>
+    <label class="zoomrow"><span class="label">Straighten</span><input type="range" id="cropStraighten" min="-45" max="45" step="0.5" value="0" aria-label="Straighten"></label>
+    <div class="row cropturn">
+      <button class="btn sm" id="cropLeft" type="button" aria-label="Turn left 90 degrees"><svg class="i" style="transform:scaleX(-1)"><use href="#i-retake"/></svg>Turn left</button>
+      <button class="btn sm" id="cropRight" type="button" aria-label="Turn right 90 degrees"><svg class="i"><use href="#i-retake"/></svg>Turn right</button>
+    </div>
+    <div class="row cropactions">
+      <button class="btn primary" id="cropOk"><svg class="i"><use href="#i-check"/></svg>Use photo</button>
+      <button class="btn" id="cropCancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js"></script>
+</body>
+</html>

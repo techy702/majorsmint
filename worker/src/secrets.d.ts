@@ -1,0 +1,6 @@
+// Values not in wrangler.toml, so `wrangler types` cannot see them.
+interface Env {
+  ANTHROPIC_API_KEY: string; // secret
+  ADMIN_KEY?: string; // secret, second lock on the admin page (set by Matt)
+  GOLD_API_KEY?: string; // secret, gold-api.com free key for price history (optional)
+}

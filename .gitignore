@@ -1,0 +1,19 @@
+# Secrets
+.dev.vars
+.env
+*.token
+
+# Coin photos and scan results stay local
+test-photos/
+test-results/
+
+# Build output
+node_modules/
+.wrangler/
+dist/
+.DS_Store
+
+# iOS: the Xcode project is generated from ios/project.yml (xcodegen)
+ios/MajorsMint.xcodeproj/
+ios/build/
+*.xcuserstate

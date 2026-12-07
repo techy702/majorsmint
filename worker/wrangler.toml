@@ -1,0 +1,68 @@
+name = "majors-mint"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false         # off since majorsmint.com went live (2026-12-06)
+preview_urls = false
+
+# Live at majorsmint.com (Cloudflare zone in Matt's account). www redirects to the bare domain.
+routes = [
+  { pattern = "majorsmint.com", custom_domain = true },
+  { pattern = "www.majorsmint.com", custom_domain = true },
+]
+
+# The website (public/) is served from the same Worker. /api/* and /health run the code in src/.
+[assets]
+directory = "./public"
+not_found_handling = "404-page"
+# Send these straight to the code; otherwise a browser opening /api/... directly gets the 404 page.
+run_worker_first = ["/api/*", "/health"]
+
+# The system prompt lives in ../prompts and is bundled as text.
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true
+
+[vars]
+MODEL = "claude-opus-5-5"
+EFFORT = "medium"            # Opus 5.5 default; raise to "high" if accuracy needs it
+DAILY_SCAN_LIMIT = "100"     # site-wide safety limit per UTC day, shared by all accounts (Matt, 2026-12-06)
+FREE_SCANS_PER_24H = "3"     # per account, rolling 24 hours (Matt, 2026-12-06)
+PREMIUM_SCANS_PER_24H = "50" # per account, rolling 24 hours; Premium is switched on by the admin
+INPUT_USD_PER_MTOK = "4"     # Opus 5.5 list price, for the per-scan cost estimate
+OUTPUT_USD_PER_MTOK = "20"
+NOTIFY_FROM = "majorsmint@revtechdynamics.com"   # sign-up emails come from here
+NOTIFY_TO = "founder@revtechdynamics.com"        # and go here (Matt, 2026-12-06)
+
+# Secrets (never in this file):
+#   npx wrangler secret put ANTHROPIC_API_KEY
+# For local dev, put it in .dev.vars (gitignored).
+
+# Sign-up notification email. revtechdynamics.com is onboarded to Cloudflare Email Sending.
+[[send_email]]
+name = "NOTIFY"
+destination_address = "founder@revtechdynamics.com"
+allowed_sender_addresses = ["majorsmint@revtechdynamics.com"]
+
+# Emails to members (for example "your account is approved"). Any recipient, but only from this sender.
+[[send_email]]
+name = "MAILER"
+allowed_sender_addresses = ["majorsmint@revtechdynamics.com"]
+
+# User accounts (created 2026-12-06).
+[[d1_databases]]
+binding = "DB"
+database_name = "vision-coin"   # internal name, kept from before the rename
+database_id = "13cbffee-cc23-460b-a73c-7a199d9d7deb"
+
+[[durable_objects.bindings]]
+name = "SCAN_COUNTER"
+class_name = "ScanCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ScanCounter"]
+
+[observability]
+enabled = false

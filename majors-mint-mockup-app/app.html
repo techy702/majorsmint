@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Majors Mint</title>
+<style>
+  @font-face { font-family: "Inter"; src: url("fonts/Inter-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url("fonts/Inter-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url("fonts/Inter-SemiBold.ttf") format("truetype"); font-weight: 600; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url("fonts/Inter-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+
+  /* RevTech palette observed on revtechdynamics.com/style.css. Warning amber #FFB347
+     is the ChangeUp accent from that same stylesheet, used only for caution notes. */
+  :root {
+    --bg: #070b14; --bg2: #0b1424; --panel: #0f1828; --panel2: #0a1220; --top: #0e1828;
+    --text: #eef2f8; --lead: #c9d3e0; --muted: #9aa8bd;
+    --line: #1e2b3f; --line2: #22334d; --line3: #2a3c57;
+    --accent: #2c98ee; --blue: #007FDA; --blue2: #2aa3f5; --blue3: #1a8de6;
+    --silver: #B7C0CA; --silver-hi: #e8ebf0;
+    --link: #8cc4ff; --sel: #12223a; --badge: #1f5a96;
+    --warn: #FFB347;
+    --r: 14px;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 18px; color-scheme: dark;
+  }
+  html.large { font-size: 22px; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  svg.i { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+
+  /* ---------- Shell ---------- */
+  .app { height: 100vh; height: 100dvh; display: grid; grid-template-columns: 236px 1fr; grid-template-rows: 64px 1fr;
+         grid-template-areas: "top top" "side main"; }
+  .topbar { grid-area: top; display: flex; align-items: center; gap: 14px; padding: 0 20px; background: var(--top);
+            border-bottom: 1px solid var(--line2); }
+  .topbar .logo { width: 42px; height: 42px; flex: 0 0 42px; filter: drop-shadow(0 0 10px #007fda40); }
+  .topbar .name { font-size: 1.12rem; font-weight: 650; letter-spacing: -0.01em; }
+  .topbar .sp { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line3); border-radius: 999px;
+          background: var(--panel2); color: var(--lead); font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
+  .chip svg.i { width: 1rem; height: 1rem; }
+  .chip.blue { border-color: var(--badge); color: var(--link); background: var(--sel); }
+  .chip.warn { border-color: #8a6a2a; color: var(--warn); background: #1d1608; }
+
+  .side { grid-area: side; background: var(--panel2); border-right: 1px solid var(--line2); display: flex; flex-direction: column; padding: 16px 12px; gap: 6px; overflow-y: auto; }
+  .nav { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 0 16px; border: 0; border-radius: 12px;
+         background: transparent; color: var(--lead); font-size: 1rem; font-weight: 550; text-align: left; }
+  .nav:hover { background: #0f1c30; }
+  .nav[aria-current="page"] { background: var(--sel); color: #fff; box-shadow: inset 3px 0 0 var(--accent); }
+  .nav[aria-current="page"] svg.i { color: var(--link); }
+  .side .grow { flex: 1; }
+  .side .foot { font-size: 0.72rem; color: var(--muted); line-height: 1.5; padding: 12px 8px 4px; border-top: 1px solid var(--line); }
+  .side details { font-size: 0.72rem; color: var(--muted); padding: 6px 8px; }
+  .side summary { cursor: pointer; padding: 4px 0; }
+  .side details a { display: block; color: var(--link); padding: 4px 0; text-decoration: none; }
+  .side details a:hover { text-decoration: underline; }
+
+  main { grid-area: main; overflow-y: auto; padding: 28px 32px 40px; background: radial-gradient(ellipse at 90% 0%, #12305a40, transparent 55%), var(--bg); }
+  .screen { display: none; max-width: 1180px; margin: 0 auto; }
+  .screen.active { display: block; }
+  .screen h1 { font-size: 1.7rem; letter-spacing: -0.03em; margin: 0 0 4px; font-weight: 650; line-height: 1.2; }
+  .screen .sub { color: var(--muted); margin: 0 0 22px; font-size: 1rem; }
+
+  /* ---------- Controls ---------- */
+  a.btn { text-decoration: none; color: var(--text); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 0 22px; border-radius: 12px;
+         border: 1px solid var(--line3); background: linear-gradient(125deg, #12203a, #0a1220); font-size: 1rem; font-weight: 600; }
+  .btn:hover { border-color: var(--accent); background: #12223a; }
+  .btn.primary { border: 0; color: #fff; background: linear-gradient(115deg, #2aa3f5, #007FDA 55%, #1a8de6); box-shadow: inset 0 1px 0 #ffffff40, 0 6px 22px #007fda40; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.big { min-height: 68px; font-size: 1.2rem; padding: 0 40px; }
+  .btn:disabled { cursor: not-allowed; color: #6d7b90; background: #0d1626; border: 1px dashed var(--line3); box-shadow: none; filter: none; }
+  .btn.sm { min-height: 44px; padding: 0 16px; font-size: 0.88rem; }
+  .btn.danger { border-color: #8a6a2a; color: var(--warn); background: #1d1608; }
+  .linkbtn { background: none; border: 0; color: var(--link); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #3d6fae; padding: 8px 4px; font-size: 0.9rem; }
+
+  .panel { background: linear-gradient(160deg, #101c2f, #0a1220); border: 1px solid var(--line2); border-radius: var(--r); padding: 22px; }
+  .panel h2 { font-size: 1.05rem; margin: 0 0 14px; font-weight: 650; letter-spacing: -0.01em; }
+  .label { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+  .note { font-size: 0.85rem; color: var(--muted); margin: 10px 0 0; }
+
+  /* ---------- Scan ---------- */
+  .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 18px; }
+  .slot h2 { display: flex; justify-content: space-between; align-items: center; }
+  .slot h2 small { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+  .zone { position: relative; border: 2px dashed var(--line3); border-radius: 12px; background: #0a1220; min-height: 300px;
+          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 22px; transition: border-color .15s, background .15s; }
+  .zone.over { border-color: var(--accent); background: #0f1c30; }
+  .zone .ico { width: 64px; height: 64px; color: var(--silver); }
+  .zone .hint { color: var(--muted); font-size: 0.95rem; }
+  .zone .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .slot .preview { display: none; }
+  .slot.filled .drop { display: none; }
+  .slot.filled .preview { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+  .slot.filled .zone { border-style: solid; border-color: var(--badge); }
+  .stage { width: 220px; height: 220px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #16243b, #070b14); display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line2); }
+  .stage svg, .stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .added { display: inline-flex; align-items: center; gap: 8px; color: var(--link); font-weight: 600; font-size: 0.95rem; }
+  .tag-ex { position: absolute; top: 12px; left: 12px; }
+
+  .tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+  .tip { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel2); }
+  .tip svg.i { color: var(--accent); width: 1.7rem; height: 1.7rem; margin-top: 2px; }
+  .tip b { display: block; font-size: 1rem; }
+  .tip span { color: var(--muted); font-size: 0.88rem; }
+  .go { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+
+  /* ---------- Analyzing ---------- */
+  .an { max-width: 760px; margin: 20px auto 0; text-align: center; }
+  .an .thumbs { display: flex; gap: 18px; justify-content: center; margin: 8px 0 24px; }
+  .thumb { width: 112px; height: 112px; border-radius: 12px; background: radial-gradient(circle at 50% 40%, #16243b, #070b14); border: 1px solid var(--line2); display: grid; place-items: center; overflow: hidden; }
+  .thumb svg, .thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .bar { height: 14px; border-radius: 999px; background: #0a1220; border: 1px solid var(--line3); overflow: hidden; margin: 6px 0 22px; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #007FDA, #2aa3f5); transition: width .5s ease; }
+  .steps { list-style: none; padding: 0; margin: 0 0 24px; text-align: left; display: grid; gap: 10px; }
+  .steps li { display: flex; align-items: center; gap: 16px; padding: 16px 18px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel2); font-size: 1.05rem; color: var(--muted); }
+  .steps li .st { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--line3); display: grid; place-items: center; flex: 0 0 30px; font-size: 0.8rem; font-weight: 700; }
+  .steps li.done { color: var(--text); }
+  .steps li.done .st { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .steps li.active { color: #fff; border-color: var(--accent); background: var(--sel); }
+  .steps li.active .st { border-color: var(--accent); border-top-color: transparent; animation: spin 0.9s linear infinite; }
+  .steps li .tx { flex: 1; }
+  .steps li .state { font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  .steps li.done .state { color: var(--link); }
+  .steps li.active .state { color: var(--accent); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .steps li.active .st { animation: none; border-top-color: var(--accent); } .bar > i { transition: none; } }
+
+  /* ---------- Results ---------- */
+  .banner { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 1px solid #8a6a2a; background: #1d1608; color: var(--warn); border-radius: 12px; font-size: 0.88rem; font-weight: 500; margin-bottom: 18px; }
+  .res-top { display: grid; grid-template-columns: auto 1fr auto; gap: 22px; align-items: center; margin-bottom: 18px; }
+  .res-top .thumbs { display: flex; gap: 12px; }
+  .res-top .thumb { width: 96px; height: 96px; position: relative; }
+  .thumb .cap { position: absolute; bottom: 4px; left: 0; right: 0; font-size: 0.62rem; color: var(--muted); text-align: center; }
+  .res-top h1 { font-size: 1.75rem; }
+  .res-top .sub { margin: 0 0 12px; }
+  .conf { display: flex; align-items: center; gap: 12px; max-width: 420px; }
+  .meter { flex: 1; height: 12px; border-radius: 999px; background: #0a1220; border: 1px solid var(--line3); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: linear-gradient(90deg, #007FDA, #2aa3f5); }
+  .conf b { font-size: 0.95rem; white-space: nowrap; }
+  .actions { display: flex; flex-direction: column; gap: 10px; min-width: 210px; }
+  .actions .btn { width: 100%; }
+  .res-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; align-items: start; }
+  .col { display: grid; gap: 18px; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .fact { padding: 14px 16px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel2); min-width: 0; }
+  .fact .v { font-size: 1.3rem; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+  .fact .s { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .fact.wide { grid-column: span 2; }
+  .fact.full { grid-column: span 3; }
+  .spot { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 0.8rem; color: var(--muted); }
+  input.num { width: 104px; min-height: 40px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line3); background: #0a1220; font-size: 0.95rem; }
+  input.num.lg { width: 150px; min-height: 52px; font-size: 1.1rem; }
+  .range .big { font-size: 2.4rem; font-weight: 650; letter-spacing: -0.04em; line-height: 1.1; }
+  .rng { position: relative; height: 12px; border-radius: 999px; background: #0a1220; border: 1px solid var(--line3); margin: 22px 0 8px; }
+  .rng i { position: absolute; top: -1px; bottom: -1px; border-radius: 999px; background: linear-gradient(90deg, #007FDA, #2aa3f5); left: 24%; right: 22%; }
+  .rng u { position: absolute; top: -7px; width: 3px; height: 24px; background: var(--silver-hi); left: 23%; text-decoration: none; border-radius: 2px; }
+  .rng-l { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .list li { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel2); font-size: 0.95rem; color: var(--lead); }
+  .list li b { color: var(--text); display: block; }
+  .list li svg.i { margin-top: 3px; }
+  .list li.warn svg.i { color: var(--warn); }
+  .list li.ok svg.i { color: var(--accent); }
+  .caveat { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid #8a6a2a; background: #1d1608; border-radius: 12px; color: #f3dcb4; font-size: 0.9rem; margin-bottom: 12px; }
+  .caveat svg.i { color: var(--warn); margin-top: 2px; }
+
+  /* ---------- History ---------- */
+  .tools { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+  .tools input[type=search], .tools select { min-height: 56px; border-radius: 12px; border: 1px solid var(--line3); background: var(--panel2); padding: 0 16px; font-size: 1rem; }
+  .tools input[type=search] { flex: 1; min-width: 220px; }
+  .tools select { min-width: 190px; }
+  .hgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .hcard { display: flex; gap: 16px; text-align: left; padding: 16px; border: 1px solid var(--line2); border-radius: var(--r); background: linear-gradient(160deg, #101c2f, #0a1220); min-height: 108px; width: 100%; }
+  .hcard:hover { border-color: var(--accent); background: #12223a; }
+  .hcard .thumb { width: 76px; height: 76px; flex: 0 0 76px; }
+  .hcard .t { font-weight: 650; font-size: 1rem; line-height: 1.3; }
+  .hcard .m { color: var(--muted); font-size: 0.82rem; margin: 2px 0 8px; }
+  .hcard .v { font-size: 0.92rem; font-weight: 600; }
+  .hcard .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .hcard .chip { font-size: 0.7rem; padding: 3px 9px; }
+  .empty { padding: 40px; text-align: center; color: var(--muted); border: 1px dashed var(--line3); border-radius: var(--r); grid-column: 1 / -1; }
+
+  /* ---------- Settings / About ---------- */
+  .set { max-width: 760px; display: grid; gap: 14px; }
+  .set .rowx { display: flex; align-items: center; gap: 18px; justify-content: space-between; flex-wrap: wrap; padding: 20px 22px; border: 1px solid var(--line2); border-radius: var(--r); background: linear-gradient(160deg, #101c2f, #0a1220); }
+  .set .rowx b { display: block; font-size: 1.05rem; }
+  .set .rowx span.d { color: var(--muted); font-size: 0.88rem; display: block; max-width: 430px; }
+  .switch { position: relative; width: 76px; height: 44px; border-radius: 999px; border: 1px solid var(--line3); background: #0a1220; padding: 0; flex: 0 0 76px; }
+  .switch::after { content: ""; position: absolute; top: 4px; left: 4px; width: 34px; height: 34px; border-radius: 50%; background: var(--silver); transition: left .15s; }
+  .switch[aria-checked="true"] { background: var(--blue); border-color: var(--blue); }
+  .switch[aria-checked="true"]::after { left: 36px; background: #fff; }
+  .aboutp p { color: var(--lead); margin: 0 0 12px; font-size: 1rem; }
+  .aboutp .brandline { display: flex; gap: 16px; align-items: center; margin-bottom: 14px; }
+  .aboutp .brandline svg { width: 64px; height: 64px; }
+
+  .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none; background: #12223a; border: 1px solid var(--accent); color: #fff; padding: 14px 22px; border-radius: 12px; font-weight: 550; transition: all .2s; z-index: 50; max-width: 90vw; text-align: center; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .inline-confirm { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 1100px) {
+    .res-grid { grid-template-columns: 1fr; }
+    .hgrid { grid-template-columns: repeat(2, 1fr); }
+    .res-top { grid-template-columns: 1fr; }
+    .actions { flex-direction: row; flex-wrap: wrap; min-width: 0; }
+    .actions .btn { width: auto; flex: 1 1 180px; }
+  }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: 56px 1fr 70px; grid-template-areas: "top" "main" "side"; }
+    .topbar { padding: 0 14px; gap: 10px; }
+    .topbar .logo { width: 36px; height: 36px; flex-basis: 36px; }
+    .topbar .chip.hide-m { display: none; }
+    .side { flex-direction: row; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); gap: 4px; border-right: 0; border-top: 1px solid var(--line2); overflow: visible; }
+    .side .grow, .side .foot, .side details { display: none; }
+    .nav { flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 0 4px; flex: 1; font-size: 0.72rem; text-align: center; }
+    .nav[aria-current="page"] { box-shadow: inset 0 3px 0 var(--accent); }
+    main { padding: 18px 16px 24px; }
+    .screen h1 { font-size: 1.45rem; }
+    .slots { grid-template-columns: 1fr; }
+    .zone { min-height: 220px; }
+    .tips { grid-template-columns: 1fr; }
+    .btn.big { width: 100%; padding: 0 20px; }
+    .facts { grid-template-columns: 1fr 1fr; }
+    .fact.wide, .fact.full { grid-column: span 2; }
+    .hgrid { grid-template-columns: 1fr; }
+    .res-top .thumb { width: 84px; height: 84px; }
+    .range .big { font-size: 2rem; }
+    .go { flex-direction: column; align-items: stretch; }
+    .toast { bottom: 90px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Shared symbols: logo, placeholder coin drawings, icons. Hidden sprite, no external requests. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="phFace" x1="15%" y1="8%" x2="85%" y2="95%">
+      <stop offset="0" stop-color="#e8ebf0"/><stop offset=".45" stop-color="#B7C0CA"/><stop offset="1" stop-color="#9aa8bd"/>
+    </linearGradient>
+    <linearGradient id="phFaceDark" x1="15%" y1="8%" x2="85%" y2="95%">
+      <stop offset="0" stop-color="#aab4c2"/><stop offset=".5" stop-color="#7f8ca0"/><stop offset="1" stop-color="#5d6b80"/>
+    </linearGradient>
+  </defs>
+  <symbol id="mm-coin" viewBox="0 0 512 512">
+  
+  <defs>
+    <!-- Metallic silver, anchored to official brand silver #B7C0CA -->
+    <linearGradient id="metalRim" x1="18%" y1="6%" x2="86%" y2="96%">
+      <stop offset="0%" stop-color="#e8ebf0"/>
+      <stop offset="16%" stop-color="#B7C0CA"/>
+      <stop offset="32%" stop-color="#9aa8bd"/>
+      <stop offset="48%" stop-color="#e8ebf0"/>
+      <stop offset="62%" stop-color="#aab4c2"/>
+      <stop offset="78%" stop-color="#B7C0CA"/>
+      <stop offset="100%" stop-color="#1e2b3f"/>
+    </linearGradient>
+    <linearGradient id="reedFill" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#e8ebf0"/>
+      <stop offset="35%" stop-color="#B7C0CA"/>
+      <stop offset="70%" stop-color="#aab4c2"/>
+      <stop offset="100%" stop-color="#1e2b3f"/>
+    </linearGradient>
+    <radialGradient id="coinFace" cx="38%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#1a2740"/>
+      <stop offset="38%" stop-color="#0e1828"/>
+      <stop offset="72%" stop-color="#070b14"/>
+      <stop offset="100%" stop-color="#060a12"/>
+    </radialGradient>
+    <linearGradient id="faceSheen" x1="15%" y1="8%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#e8ebf0" stop-opacity="0.22"/>
+      <stop offset="28%" stop-color="#2c98ee" stop-opacity="0.10"/>
+      <stop offset="55%" stop-color="#007FDA" stop-opacity="0.00"/>
+      <stop offset="100%" stop-color="#007FDA" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="ringMetal" x1="20%" y1="10%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#e8ebf0"/>
+      <stop offset="40%" stop-color="#B7C0CA"/>
+      <stop offset="70%" stop-color="#aab4c2"/>
+      <stop offset="100%" stop-color="#9aa8bd"/>
+    </linearGradient>
+    <linearGradient id="mmFill" x1="30%" y1="15%" x2="70%" y2="90%">
+      <stop offset="0%" stop-color="#e8ebf0"/>
+      <stop offset="35%" stop-color="#B7C0CA"/>
+      <stop offset="68%" stop-color="#c9d3e0"/>
+      <stop offset="100%" stop-color="#aab4c2"/>
+    </linearGradient>
+    <linearGradient id="mmEdge" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#e8ebf0"/>
+      <stop offset="50%" stop-color="#2aa3f5"/>
+      <stop offset="100%" stop-color="#007FDA"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="mmShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feOffset dx="0" dy="2" in="SourceAlpha" result="off"/>
+      <feGaussianBlur in="off" stdDeviation="1.4" result="blur"/>
+      <feFlood flood-color="#060a12" flood-opacity="0.85" result="col"/>
+      <feComposite in="col" in2="blur" operator="in" result="sh"/>
+      <feMerge>
+        <feMergeNode in="sh"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Reeded rim bed -->
+  <circle cx="256.0" cy="256.0" r="236" fill="url(#metalRim)"/>
+  <path d="M256.000,20.000 L261.228,20.058 L260.917,34.054 L256.000,34.000 Z M265.503,20.191 L270.724,20.460 L269.850,34.432 L264.939,34.180 Z M274.990,20.765 L280.196,21.244 L278.761,35.170 L273.864,34.720 Z M284.447,21.721 L289.629,22.408 L287.634,36.265 L282.759,35.619 Z M293.857,23.056 L299.008,23.952 L296.456,37.717 L291.611,36.875 Z M303.206,24.769 L308.316,25.872 L305.213,39.523 L300.406,38.486 Z M312.478,26.858 L317.540,28.165 L313.890,41.681 L309.128,40.451 Z M321.659,29.318 L326.664,30.828 L322.472,44.185 L317.764,42.765 Z M330.734,32.145 L335.674,33.856 L330.947,47.034 L326.300,45.425 Z M339.687,35.336 L344.554,37.244 L339.301,50.221 L334.722,48.426 Z M348.504,38.885 L353.291,40.987 L347.519,53.742 L343.017,51.765 Z M357.171,42.786 L361.869,45.079 L355.589,57.591 L351.170,55.434 Z M365.675,47.032 L370.276,49.513 L363.497,61.762 L359.169,59.429 Z M374.000,51.618 L378.498,54.282 L371.231,66.248 L367.000,63.742 Z M382.134,56.535 L386.521,59.378 L378.778,71.042 L374.651,68.368 Z M390.063,61.776 L394.333,64.793 L386.126,76.136 L382.110,73.298 Z M397.775,67.332 L401.919,70.518 L393.263,81.521 L389.365,78.524 Z M405.257,73.193 L409.270,76.544 L400.177,87.190 L396.403,84.038 Z M412.497,79.351 L416.371,82.861 L406.858,93.132 L403.213,89.831 Z M419.483,85.796 L423.213,89.459 L413.294,99.339 L409.785,95.893 Z M426.204,92.517 L429.783,96.327 L419.474,105.799 L416.107,102.215 Z M432.649,99.503 L436.072,103.454 L425.389,112.504 L422.169,108.787 Z M438.807,106.743 L442.068,110.829 L431.030,119.441 L427.962,115.597 Z M444.668,114.225 L447.763,118.439 L436.387,126.599 L433.476,122.635 Z M450.224,121.937 L453.146,126.272 L441.451,133.968 L438.702,129.890 Z M455.465,129.866 L458.210,134.315 L446.214,141.534 L443.632,137.349 Z M460.382,138.000 L462.946,142.556 L450.669,149.286 L448.258,145.000 Z M464.968,146.325 L467.346,150.981 L454.808,157.211 L452.571,152.831 Z M469.214,154.829 L471.403,159.576 L458.625,165.296 L456.566,160.830 Z M473.115,163.496 L475.111,168.328 L462.113,173.529 L460.235,168.983 Z M476.664,172.313 L478.463,177.222 L465.266,181.895 L463.574,177.278 Z M479.855,181.266 L481.455,186.243 L468.081,190.381 L466.575,185.700 Z M482.682,190.341 L484.081,195.378 L470.551,198.974 L469.235,194.236 Z M485.142,199.522 L486.337,204.611 L472.673,207.659 L471.549,202.872 Z M487.231,208.794 L488.219,213.927 L474.444,216.423 L473.514,211.594 Z M488.944,218.143 L489.725,223.312 L475.860,225.251 L475.125,220.389 Z M490.279,227.553 L490.852,232.750 L476.920,234.129 L476.381,229.241 Z M491.235,237.010 L491.598,242.225 L477.622,243.042 L477.280,238.136 Z M491.809,246.497 L491.961,251.723 L477.964,251.977 L477.820,247.061 Z M492.000,256.000 L491.942,261.228 L477.946,260.917 L478.000,256.000 Z M491.809,265.503 L491.540,270.724 L477.568,269.850 L477.820,264.939 Z M491.235,274.990 L490.756,280.196 L476.830,278.761 L477.280,273.864 Z M490.279,284.447 L489.592,289.629 L475.735,287.634 L476.381,282.759 Z M488.944,293.857 L488.048,299.008 L474.283,296.456 L475.125,291.611 Z M487.231,303.206 L486.128,308.316 L472.477,305.213 L473.514,300.406 Z M485.142,312.478 L483.835,317.540 L470.319,313.890 L471.549,309.128 Z M482.682,321.659 L481.172,326.664 L467.815,322.472 L469.235,317.764 Z M479.855,330.734 L478.144,335.674 L464.966,330.947 L466.575,326.300 Z M476.664,339.687 L474.756,344.554 L461.779,339.301 L463.574,334.722 Z M473.115,348.504 L471.013,353.291 L458.258,347.519 L460.235,343.017 Z M469.214,357.171 L466.921,361.869 L454.409,355.589 L456.566,351.170 Z M464.968,365.675 L462.487,370.276 L450.238,363.497 L452.571,359.169 Z M460.382,374.000 L457.718,378.498 L445.752,371.231 L448.258,367.000 Z M455.465,382.134 L452.622,386.521 L440.958,378.778 L443.632,374.651 Z M450.224,390.063 L447.207,394.333 L435.864,386.126 L438.702,382.110 Z M444.668,397.775 L441.482,401.919 L430.479,393.263 L433.476,389.365 Z M438.807,405.257 L435.456,409.270 L424.810,400.177 L427.962,396.403 Z M432.649,412.497 L429.139,416.371 L418.868,406.858 L422.169,403.213 Z M426.204,419.483 L422.541,423.213 L412.661,413.294 L416.107,409.785 Z M419.483,426.204 L415.673,429.783 L406.201,419.474 L409.785,416.107 Z M412.497,432.649 L408.546,436.072 L399.496,425.389 L403.213,422.169 Z M405.257,438.807 L401.171,442.068 L392.559,431.030 L396.403,427.962 Z M397.775,444.668 L393.561,447.763 L385.401,436.387 L389.365,433.476 Z M390.063,450.224 L385.728,453.146 L378.032,441.451 L382.110,438.702 Z M382.134,455.465 L377.685,458.210 L370.466,446.214 L374.651,443.632 Z M374.000,460.382 L369.444,462.946 L362.714,450.669 L367.000,448.258 Z M365.675,464.968 L361.019,467.346 L354.789,454.808 L359.169,452.571 Z M357.171,469.214 L352.424,471.403 L346.704,458.625 L351.170,456.566 Z M348.504,473.115 L343.672,475.111 L338.471,462.113 L343.017,460.235 Z M339.687,476.664 L334.778,478.463 L330.105,465.266 L334.722,463.574 Z M330.734,479.855 L325.757,481.455 L321.619,468.081 L326.300,466.575 Z M321.659,482.682 L316.622,484.081 L313.026,470.551 L317.764,469.235 Z M312.478,485.142 L307.389,486.337 L304.341,472.673 L309.128,471.549 Z M303.206,487.231 L298.073,488.219 L295.577,474.444 L300.406,473.514 Z M293.857,488.944 L288.688,489.725 L286.749,475.860 L291.611,475.125 Z M284.447,490.279 L279.250,490.852 L277.871,476.920 L282.759,476.381 Z M274.990,491.235 L269.775,491.598 L268.958,477.622 L273.864,477.280 Z M265.503,491.809 L260.277,491.961 L260.023,477.964 L264.939,477.820 Z M256.000,492.000 L250.772,491.942 L251.083,477.946 L256.000,478.000 Z M246.497,491.809 L241.276,491.540 L242.150,477.568 L247.061,477.820 Z M237.010,491.235 L231.804,490.756 L233.239,476.830 L238.136,477.280 Z M227.553,490.279 L222.371,489.592 L224.366,475.735 L229.241,476.381 Z M218.143,488.944 L212.992,488.048 L215.544,474.283 L220.389,475.125 Z M208.794,487.231 L203.684,486.128 L206.787,472.477 L211.594,473.514 Z M199.522,485.142 L194.460,483.835 L198.110,470.319 L202.872,471.549 Z M190.341,482.682 L185.336,481.172 L189.528,467.815 L194.236,469.235 Z M181.266,479.855 L176.326,478.144 L181.053,464.966 L185.700,466.575 Z M172.313,476.664 L167.446,474.756 L172.699,461.779 L177.278,463.574 Z M163.496,473.115 L158.709,471.013 L164.481,458.258 L168.983,460.235 Z M154.829,469.214 L150.131,466.921 L156.411,454.409 L160.830,456.566 Z M146.325,464.968 L141.724,462.487 L148.503,450.238 L152.831,452.571 Z M138.000,460.382 L133.502,457.718 L140.769,445.752 L145.000,448.258 Z M129.866,455.465 L125.479,452.622 L133.222,440.958 L137.349,443.632 Z M121.937,450.224 L117.667,447.207 L125.874,435.864 L129.890,438.702 Z M114.225,444.668 L110.081,441.482 L118.737,430.479 L122.635,433.476 Z M106.743,438.807 L102.730,435.456 L111.823,424.810 L115.597,427.962 Z M99.503,432.649 L95.629,429.139 L105.142,418.868 L108.787,422.169 Z M92.517,426.204 L88.787,422.541 L98.706,412.661 L102.215,416.107 Z M85.796,419.483 L82.217,415.673 L92.526,406.201 L95.893,409.785 Z M79.351,412.497 L75.928,408.546 L86.611,399.496 L89.831,403.213 Z M73.193,405.257 L69.932,401.171 L80.970,392.559 L84.038,396.403 Z M67.332,397.775 L64.237,393.561 L75.613,385.401 L78.524,389.365 Z M61.776,390.063 L58.854,385.728 L70.549,378.032 L73.298,382.110 Z M56.535,382.134 L53.790,377.685 L65.786,370.466 L68.368,374.651 Z M51.618,374.000 L49.054,369.444 L61.331,362.714 L63.742,367.000 Z M47.032,365.675 L44.654,361.019 L57.192,354.789 L59.429,359.169 Z M42.786,357.171 L40.597,352.424 L53.375,346.704 L55.434,351.170 Z M38.885,348.504 L36.889,343.672 L49.887,338.471 L51.765,343.017 Z M35.336,339.687 L33.537,334.778 L46.734,330.105 L48.426,334.722 Z M32.145,330.734 L30.545,325.757 L43.919,321.619 L45.425,326.300 Z M29.318,321.659 L27.919,316.622 L41.449,313.026 L42.765,317.764 Z M26.858,312.478 L25.663,307.389 L39.327,304.341 L40.451,309.128 Z M24.769,303.206 L23.781,298.073 L37.556,295.577 L38.486,300.406 Z M23.056,293.857 L22.275,288.688 L36.140,286.749 L36.875,291.611 Z M21.721,284.447 L21.148,279.250 L35.080,277.871 L35.619,282.759 Z M20.765,274.990 L20.402,269.775 L34.378,268.958 L34.720,273.864 Z M20.191,265.503 L20.039,260.277 L34.036,260.023 L34.180,264.939 Z M20.000,256.000 L20.058,250.772 L34.054,251.083 L34.000,256.000 Z M20.191,246.497 L20.460,241.276 L34.432,242.150 L34.180,247.061 Z M20.765,237.010 L21.244,231.804 L35.170,233.239 L34.720,238.136 Z M21.721,227.553 L22.408,222.371 L36.265,224.366 L35.619,229.241 Z M23.056,218.143 L23.952,212.992 L37.717,215.544 L36.875,220.389 Z M24.769,208.794 L25.872,203.684 L39.523,206.787 L38.486,211.594 Z M26.858,199.522 L28.165,194.460 L41.681,198.110 L40.451,202.872 Z M29.318,190.341 L30.828,185.336 L44.185,189.528 L42.765,194.236 Z M32.145,181.266 L33.856,176.326 L47.034,181.053 L45.425,185.700 Z M35.336,172.313 L37.244,167.446 L50.221,172.699 L48.426,177.278 Z M38.885,163.496 L40.987,158.709 L53.742,164.481 L51.765,168.983 Z M42.786,154.829 L45.079,150.131 L57.591,156.411 L55.434,160.830 Z M47.032,146.325 L49.513,141.724 L61.762,148.503 L59.429,152.831 Z M51.618,138.000 L54.282,133.502 L66.248,140.769 L63.742,145.000 Z M56.535,129.866 L59.378,125.479 L71.042,133.222 L68.368,137.349 Z M61.776,121.937 L64.793,117.667 L76.136,125.874 L73.298,129.890 Z M67.332,114.225 L70.518,110.081 L81.521,118.737 L78.524,122.635 Z M73.193,106.743 L76.544,102.730 L87.190,111.823 L84.038,115.597 Z M79.351,99.503 L82.861,95.629 L93.132,105.142 L89.831,108.787 Z M85.796,92.517 L89.459,88.787 L99.339,98.706 L95.893,102.215 Z M92.517,85.796 L96.327,82.217 L105.799,92.526 L102.215,95.893 Z M99.503,79.351 L103.454,75.928 L112.504,86.611 L108.787,89.831 Z M106.743,73.193 L110.829,69.932 L119.441,80.970 L115.597,84.038 Z M114.225,67.332 L118.439,64.237 L126.599,75.613 L122.635,78.524 Z M121.937,61.776 L126.272,58.854 L133.968,70.549 L129.890,73.298 Z M129.866,56.535 L134.315,53.790 L141.534,65.786 L137.349,68.368 Z M138.000,51.618 L142.556,49.054 L149.286,61.331 L145.000,63.742 Z M146.325,47.032 L150.981,44.654 L157.211,57.192 L152.831,59.429 Z M154.829,42.786 L159.576,40.597 L165.296,53.375 L160.830,55.434 Z M163.496,38.885 L168.328,36.889 L173.529,49.887 L168.983,51.765 Z M172.313,35.336 L177.222,33.537 L181.895,46.734 L177.278,48.426 Z M181.266,32.145 L186.243,30.545 L190.381,43.919 L185.700,45.425 Z M190.341,29.318 L195.378,27.919 L198.974,41.449 L194.236,42.765 Z M199.522,26.858 L204.611,25.663 L207.659,39.327 L202.872,40.451 Z M208.794,24.769 L213.927,23.781 L216.423,37.556 L211.594,38.486 Z M218.143,23.056 L223.312,22.275 L225.251,36.140 L220.389,36.875 Z M227.553,21.721 L232.750,21.148 L234.129,35.080 L229.241,35.619 Z M237.010,20.765 L242.225,20.402 L243.042,34.378 L238.136,34.720 Z M246.497,20.191 L251.723,20.039 L251.977,34.036 L247.061,34.180 Z" fill="url(#reedFill)" stroke="#1e2b3f" stroke-width="0.4"/>
+  <!-- Inner rim band -->
+  <circle cx="256.0" cy="256.0" r="220" fill="url(#metalRim)"/>
+  <circle cx="256.0" cy="256.0" r="213" fill="#060a12"/>
+  <!-- Recessed field -->
+  <circle cx="256.0" cy="256.0" r="200" fill="#0a1220"/>
+  <circle cx="256.0" cy="256.0" r="188" fill="url(#coinFace)"/>
+  <circle cx="256.0" cy="256.0" r="188" fill="url(#faceSheen)"/>
+  <!-- Inner raised ring -->
+  <circle cx="256.0" cy="256.0" r="198" fill="none" stroke="url(#ringMetal)" stroke-width="5.5"/>
+  <circle cx="256.0" cy="256.0" r="192" fill="none" stroke="#1e2b3f" stroke-width="1.1" opacity="0.9"/>
+  <circle cx="256.0" cy="256.0" r="201" fill="none" stroke="#e8ebf0" stroke-width="0.8" opacity="0.45"/>
+  <!-- Hairline inner circle, like a minted collar -->
+  <circle cx="256.0" cy="256.0" r="172" fill="none" stroke="#007FDA" stroke-width="0.9" opacity="0.45"/>
+
+  <!-- MM monogram, raised silver -->
+  <g filter="url(#mmShadow)">
+    <path d="M 114.460,344.000 L 114.460,176.000 L 174.520,290.240 L 234.580,176.000 L 234.580,344.000 M 277.420,344.000 L 277.420,176.000 L 337.480,290.240 L 397.540,176.000 L 397.540,344.000" fill="none" stroke="#0a1220" stroke-width="29.36" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2.2"/>
+    <path d="M 114.460,344.000 L 114.460,176.000 L 174.520,290.240 L 234.580,176.000 L 234.580,344.000 M 277.420,344.000 L 277.420,176.000 L 337.480,290.240 L 397.540,176.000 L 397.540,344.000" fill="none" stroke="url(#mmEdge)" stroke-width="26.759999999999998" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2.2"/>
+    <path d="M 114.460,344.000 L 114.460,176.000 L 174.520,290.240 L 234.580,176.000 L 234.580,344.000 M 277.420,344.000 L 277.420,176.000 L 337.480,290.240 L 397.540,176.000 L 397.540,344.000" fill="none" stroke="url(#mmFill)" stroke-width="24.36" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2.2"/>
+    <!-- specular edge on the letters -->
+    <path d="M 114.460,344.000 L 114.460,176.000 L 174.520,290.240 L 234.580,176.000 L 234.580,344.000 M 277.420,344.000 L 277.420,176.000 L 337.480,290.240 L 397.540,176.000 L 397.540,344.000" fill="none" stroke="#e8ebf0" stroke-width="3.4104" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="2.2" opacity="0.55" transform="translate(-1.2 -1.6)"/>
+  </g>
+
+  <!-- Upper-left specular arc on the rim -->
+  <path d="M 106.0,81.0 A 228 228 0 0 1 431.0,116.0" fill="none" stroke="#e8ebf0" stroke-width="6" stroke-linecap="round" opacity="0.28"/>
+  <path d="M 186.0,46.0 A 218 218 0 0 1 346.0,56.0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" opacity="0.35"/>
+</symbol>
+
+  <!-- Placeholder drawings, not photos -->
+  <symbol id="coin-front" viewBox="0 0 200 200">
+    <circle cx="100" cy="100" r="94" fill="url(#phFace)" stroke="#22334d" stroke-width="3"/>
+    <circle cx="100" cy="100" r="84" fill="none" stroke="#22334d" stroke-width="1.5" opacity=".6"/>
+    <path id="arcF" d="M30 100 A70 70 0 0 1 170 100" fill="none"/>
+    <text font-size="14" font-weight="700" fill="#22334d" letter-spacing="4"><textPath href="#arcF" startOffset="50%" text-anchor="middle">LIBERTY</textPath></text>
+    <!-- abstract bust -->
+    <path d="M78 150 C80 128 76 118 84 106 C80 98 82 86 90 78 C98 70 112 70 120 78 C126 84 124 92 122 96 L128 104 L121 107 C122 112 121 116 118 119 C121 128 126 138 130 150 Z" fill="#22334d" opacity=".85"/>
+    <text x="100" y="172" text-anchor="middle" font-size="16" font-weight="700" fill="#22334d" letter-spacing="2">1964</text>
+  </symbol>
+  <symbol id="coin-back" viewBox="0 0 200 200">
+    <circle cx="100" cy="100" r="94" fill="url(#phFace)" stroke="#22334d" stroke-width="3"/>
+    <circle cx="100" cy="100" r="84" fill="none" stroke="#22334d" stroke-width="1.5" opacity=".6"/>
+    <path id="arcB" d="M30 100 A70 70 0 0 1 170 100" fill="none"/>
+    <text font-size="9.5" font-weight="700" fill="#22334d" letter-spacing="1.6"><textPath href="#arcB" startOffset="50%" text-anchor="middle">UNITED STATES OF AMERICA</textPath></text>
+    <!-- abstract eagle and shield -->
+    <path d="M100 70 L100 76 M62 92 C74 80 88 82 100 90 C112 82 126 80 138 92 C128 90 120 96 114 104 L100 98 L86 104 C80 96 72 90 62 92 Z" fill="#22334d" opacity=".85"/>
+    <path d="M86 98 L114 98 L114 124 C114 134 106 140 100 144 C94 140 86 134 86 124 Z" fill="#22334d" opacity=".9"/>
+    <path d="M92 104 V138 M100 102 V142 M108 104 V138" stroke="#B7C0CA" stroke-width="1.6" opacity=".8"/>
+    <text x="100" y="168" text-anchor="middle" font-size="12" font-weight="700" fill="#22334d" letter-spacing="2">HALF DOLLAR</text>
+  </symbol>
+
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="4"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
+  <symbol id="i-flat" viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="5" rx="1"/><ellipse cx="12" cy="10" rx="5" ry="2"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="i-retake" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="Majors Mint"><use href="#mm-coin"/></svg>
+    <span class="name">Majors Mint</span>
+    <span class="sp"></span>
+    <span class="chip hide-m"><svg class="i"><use href="#i-lock"/></svg>Free. No account.</span>
+    <span class="chip blue" id="topSpot" title="Silver spot price used for melt value">Spot $32.00/oz</span>
+  </header>
+
+  <nav class="side" aria-label="Main">
+    <button class="nav" data-nav="scan"><svg class="i"><use href="#i-scan"/></svg><span>Scan</span></button>
+    <button class="nav" data-nav="history"><svg class="i"><use href="#i-history"/></svg><span>History</span></button>
+    <button class="nav" data-nav="about"><svg class="i"><use href="#i-info"/></svg><span>About</span></button>
+    <button class="nav" data-nav="settings"><svg class="i"><use href="#i-settings"/></svg><span>Settings</span></button>
+    <div class="grow"></div>
+    <details>
+      <summary>Mockup: jump to a state</summary>
+      <a href="#scan">Scan, empty</a>
+      <a href="#scan-filled">Scan, both photos added</a>
+      <a href="#analyzing">Analyzing</a>
+      <a href="#results">Results</a>
+    </details>
+    <div class="foot">Majors Mint by Majors Coin Labs, a product of RevTech Dynamics LLC<br>&copy; 2026 RevTech Dynamics LLC</div>
+  </nav>
+
+  <main id="main">
+
+    <!-- ============ SCAN ============ -->
+    <section class="screen" id="s-scan" aria-labelledby="h-scan">
+      <h1 id="h-scan">Scan a coin</h1>
+      <p class="sub">Add one photo of the front and one of the back.</p>
+
+      <div class="slots">
+        <div class="slot panel" data-side="front">
+          <h2>Front <small>Obverse, the &ldquo;heads&rdquo; side</small></h2>
+          <div class="zone" data-zone>
+            <div class="drop">
+              <svg class="i ico"><use href="#i-image"/></svg>
+              <div class="hint" style="margin:10px 0 16px">Drag a photo here</div>
+              <div class="row">
+                <button class="btn primary" data-choose><svg class="i"><use href="#i-image"/></svg>Choose photo</button>
+                <button class="btn" data-camera><svg class="i"><use href="#i-camera"/></svg>Use camera</button>
+              </div>
+            </div>
+            <div class="preview">
+              <span class="chip warn tag-ex" data-exchip hidden>Example drawing</span>
+              <div class="stage" data-stage></div>
+              <span class="added"><svg class="i"><use href="#i-check"/></svg>Front photo added</span>
+              <div class="row">
+                <button class="btn sm" data-choose>Replace</button>
+                <button class="btn sm" data-remove>Remove</button>
+              </div>
+            </div>
+          </div>
+          <input class="sr" type="file" accept="image/*" data-file tabindex="-1" aria-hidden="true">
+          <input class="sr" type="file" accept="image/*" capture="environment" data-cam tabindex="-1" aria-hidden="true">
+        </div>
+
+        <div class="slot panel" data-side="back">
+          <h2>Back <small>Reverse, the &ldquo;tails&rdquo; side</small></h2>
+          <div class="zone" data-zone>
+            <div class="drop">
+              <svg class="i ico"><use href="#i-image"/></svg>
+              <div class="hint" style="margin:10px 0 16px">Drag a photo here</div>
+              <div class="row">
+                <button class="btn primary" data-choose><svg class="i"><use href="#i-image"/></svg>Choose photo</button>
+                <button class="btn" data-camera><svg class="i"><use href="#i-camera"/></svg>Use camera</button>
+              </div>
+            </div>
+            <div class="preview">
+              <span class="chip warn tag-ex" data-exchip hidden>Example drawing</span>
+              <div class="stage" data-stage></div>
+              <span class="added"><svg class="i"><use href="#i-check"/></svg>Back photo added</span>
+              <div class="row">
+                <button class="btn sm" data-choose>Replace</button>
+                <button class="btn sm" data-remove>Remove</button>
+              </div>
+            </div>
+          </div>
+          <input class="sr" type="file" accept="image/*" data-file tabindex="-1" aria-hidden="true">
+          <input class="sr" type="file" accept="image/*" capture="environment" data-cam tabindex="-1" aria-hidden="true">
+        </div>
+      </div>
+
+      <div class="tips">
+        <div class="tip"><svg class="i"><use href="#i-flat"/></svg><div><b>Flat surface</b><span>Lay the coin on a plain table or cloth.</span></div></div>
+        <div class="tip"><svg class="i"><use href="#i-sun"/></svg><div><b>Good light</b><span>Soft, even light. Avoid glare and shadows.</span></div></div>
+        <div class="tip"><svg class="i"><use href="#i-frame"/></svg><div><b>Fill the frame</b><span>Get close so the date and mint mark are sharp.</span></div></div>
+      </div>
+
+      <div class="go">
+        <button class="btn primary big" id="identify" disabled>Identify coin</button>
+        <span class="note" id="goNote" style="margin:0">Add both photos to continue.</span>
+        <button class="linkbtn" id="demoFill">Mockup only: fill with example coins</button>
+      </div>
+    </section>
+
+    <!-- ============ ANALYZING ============ -->
+    <section class="screen" id="s-analyzing" aria-labelledby="h-an">
+      <div class="an">
+        <h1 id="h-an">Reading your coin</h1>
+        <p class="sub">This usually takes a few seconds.</p>
+        <div class="thumbs">
+          <div class="thumb"><svg viewBox="0 0 200 200"><use href="#coin-front"/></svg></div>
+          <div class="thumb"><svg viewBox="0 0 200 200"><use href="#coin-back"/></svg></div>
+        </div>
+        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="45" id="anBar"><i id="anFill" style="width:45%"></i></div>
+        <ol class="steps" id="anSteps">
+          <li data-i="0"><span class="st">1</span><span class="tx">Reading date and mint mark</span><span class="state"></span></li>
+          <li data-i="1"><span class="st">2</span><span class="tx">Checking composition</span><span class="state"></span></li>
+          <li data-i="2"><span class="st">3</span><span class="tx">Checking known varieties</span><span class="state"></span></li>
+          <li data-i="3"><span class="st">4</span><span class="tx">Estimating value</span><span class="state"></span></li>
+        </ol>
+        <button class="btn" id="anCancel">Cancel</button>
+        <p class="note">Photos are sent only to read the coin. They are not stored.</p>
+      </div>
+    </section>
+
+    <!-- ============ RESULTS ============ -->
+    <section class="screen" id="s-results" aria-labelledby="h-res">
+      <div class="banner"><svg class="i"><use href="#i-alert"/></svg>Example data. Every figure on this screen is sample content for the design mockup.</div>
+
+      <div class="panel res-top">
+        <div class="thumbs">
+          <div class="thumb"><svg viewBox="0 0 200 200"><use href="#coin-front"/></svg><span class="cap">Front</span></div>
+          <div class="thumb"><svg viewBox="0 0 200 200"><use href="#coin-back"/></svg><span class="cap">Back</span></div>
+        </div>
+        <div>
+          <h1 id="h-res">1964 Kennedy Half Dollar</h1>
+          <p class="sub">Philadelphia &middot; no mint mark</p>
+          <div class="conf">
+            <span class="label">Confidence</span>
+            <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="86" aria-label="Confidence 86 percent"><i style="width:86%"></i></div>
+            <b>High, 86%</b>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn primary" id="saveBtn"><svg class="i"><use href="#i-save"/></svg>Save to history</button>
+          <button class="btn" id="anotherBtn"><svg class="i"><use href="#i-scan"/></svg>Scan another</button>
+          <button class="btn" id="shareBtn"><svg class="i"><use href="#i-share"/></svg>Share or export</button>
+        </div>
+      </div>
+
+      <div class="res-grid">
+        <div class="col">
+          <div class="panel">
+            <h2>Key facts</h2>
+            <div class="facts">
+              <div class="fact"><div class="label">Year</div><div class="v">1964</div></div>
+              <div class="fact"><div class="label">Mint mark</div><div class="v">None</div><div class="s">Philadelphia</div></div>
+              <div class="fact"><div class="label">Composition</div><div class="v">90% silver</div><div class="s">10% copper</div></div>
+              <div class="fact"><div class="label">Silver weight</div><div class="v">0.3617 oz</div><div class="s">troy, from 12.5 g coin</div></div>
+              <div class="fact wide"><div class="label">Estimated grade</div><div class="v">VF-30 to EF-40</div><div class="s">from photos only</div></div>
+              <div class="fact full">
+                <div class="label">Melt value</div>
+                <div class="v" id="melt">$11.57</div>
+                <label class="spot">Silver spot $<input class="num" id="spotR" type="number" inputmode="decimal" step="0.01" min="0" value="32.00" aria-label="Silver spot price per troy ounce"> per oz (placeholder, you set it)</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Photo quality</h2>
+            <ul class="list">
+              <li class="ok"><svg class="i"><use href="#i-check"/></svg><div><b>Front photo is sharp</b>The date and portrait are easy to read.</div></li>
+              <li class="warn"><svg class="i"><use href="#i-alert"/></svg><div><b>Back photo has glare near the lower edge</b>Move the light a little to the side and retake for a better check of the mint mark area.
+                <div style="margin-top:10px"><button class="btn sm" id="retakeBtn"><svg class="i" style="width:1.1rem;height:1.1rem"><use href="#i-retake"/></svg>Retake back photo</button></div></div></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="panel range">
+            <h2>Estimated value range</h2>
+            <div class="big">$12 &ndash; $20</div>
+            <div class="rng" aria-hidden="true"><u></u><i></i></div>
+            <div class="rng-l"><span>Melt floor <span id="meltFloor">$11.57</span></span><span>Higher with better grade</span></div>
+            <p class="note">Example estimate. Not an appraisal and not an offer to buy. Final value depends on grade and eye appeal.</p>
+          </div>
+
+          <div class="panel">
+            <h2>Varieties to check</h2>
+            <div class="caveat"><svg class="i"><use href="#i-alert"/></svg><div>A phone photo cannot confirm a doubled die or a reverse die. These are things to look for with the coin in hand, ideally with a loupe.</div></div>
+            <ul class="list">
+              <li class="warn"><svg class="i"><use href="#i-search"/></svg><div><b>Doubled die obverse</b>Look for a second outline on the date and on the lettering near the rim.</div></li>
+              <li class="warn"><svg class="i"><use href="#i-search"/></svg><div><b>Accented Hair</b>Check whether the hair lines above the ear look unusually sharp.</div></li>
+              <li class="warn"><svg class="i"><use href="#i-search"/></svg><div><b>Reverse die features</b>Look for doubling in the eagle&rsquo;s feathers and the lettering on the back.</div></li>
+            </ul>
+            <p class="note">Sample list for the mockup. The live app will draw from a verified variety catalog.</p>
+          </div>
+
+          <div class="panel">
+            <h2>Errors spotted</h2>
+            <ul class="list">
+              <li class="warn"><svg class="i"><use href="#i-alert"/></svg><div><b>Mint mark not seen</b>1964 Denver coins carry a small D on the back. None was found, but glare on the back photo could hide it. Retake to confirm Philadelphia.</div></li>
+              <li class="ok"><svg class="i"><use href="#i-check"/></svg><div><b>Date read clearly</b>1964, no conflicts between the two photos.</div></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HISTORY ============ -->
+    <section class="screen" id="s-history" aria-labelledby="h-hist">
+      <h1 id="h-hist">History</h1>
+      <p class="sub">Saved on this device only. <span class="chip warn" style="margin-left:6px">Example data</span></p>
+      <div class="tools">
+        <input type="search" id="hSearch" placeholder="Search by year, coin, or mint" aria-label="Search history">
+        <select id="hSort" aria-label="Sort history">
+          <option value="new">Newest first</option>
+          <option value="old">Oldest first</option>
+          <option value="val">Highest value</option>
+          <option value="name">Name A to Z</option>
+        </select>
+        <span class="label" id="hCount"></span>
+      </div>
+      <div class="hgrid" id="hGrid"></div>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section class="screen" id="s-settings" aria-labelledby="h-set">
+      <h1 id="h-set">Settings</h1>
+      <p class="sub">Everything here is stored on this device.</p>
+      <div class="set">
+        <div class="rowx">
+          <div><b>Silver spot price</b><span class="d">Used to work out melt value. You enter it yourself; the app never looks up prices online.</span></div>
+          <label class="spot" style="margin:0;font-size:1rem">$ <input class="num lg" id="spotS" type="number" inputmode="decimal" step="0.01" min="0" value="32.00" aria-label="Silver spot price per troy ounce"> /oz</label>
+        </div>
+        <div class="rowx">
+          <div><b>Large text</b><span class="d">Makes all text and buttons bigger.</span></div>
+          <button class="switch" id="largeSw" role="switch" aria-checked="false" aria-label="Large text"></button>
+        </div>
+        <div class="rowx">
+          <div><b>Clear history</b><span class="d" id="clrD">Removes every saved scan from this device. This cannot be undone.</span></div>
+          <div class="inline-confirm" id="clrWrap">
+            <button class="btn danger" id="clrBtn">Clear history</button>
+          </div>
+        </div>
+        <div class="rowx">
+          <div><b>About Majors Mint</b><span class="d">Version, credits, and how results are worked out.</span></div>
+          <button class="btn" data-nav="about">Open About</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section class="screen" id="s-about" aria-labelledby="h-about">
+      <h1 id="h-about">About</h1>
+      <p class="sub">Majors Mint, mockup build 0.1</p>
+      <div class="set">
+        <div class="panel aboutp">
+          <div class="brandline">
+            <svg viewBox="0 0 512 512" role="img" aria-label="Majors Mint logo"><use href="#mm-coin"/></svg>
+            <div><b style="font-size:1.2rem">Majors Mint</b><br><span class="label">by Majors Coin Labs, a product of RevTech Dynamics LLC</span></div>
+          </div>
+          <p>Photograph the front and back of a coin to see its year, mint mark, silver content, melt value, known varieties to check, and an estimated value range. Free, with no membership.</p>
+          <p>Values are estimates only. Doubled-die and reverse-die varieties cannot be confirmed from a phone photo, so the app lists ones to check in hand.</p>
+          <p>Photos are used only to read the coin and are not stored. Your history stays on this device.</p>
+          <p style="margin-bottom:18px"><a class="btn" href="about.html">Read the full About page</a></p>
+          <p class="note">&copy; 2026 RevTech Dynamics LLC</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var store = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  /* ---------- Toast ---------- */
+  var tt;
+  function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 2600); }
+
+  /* ---------- Spot price and melt ---------- */
+  var OZ = 0.3617;
+  var spot = parseFloat(store.get('mm_spot')) || 32;
+  function money(n) { return '$' + n.toFixed(2); }
+  function applySpot(from) {
+    if (!(spot >= 0)) spot = 0;
+    var m = money(OZ * spot);
+    $('#melt').textContent = m; $('#meltFloor').textContent = m;
+    $('#topSpot').textContent = 'Spot ' + money(spot) + '/oz';
+    if (from !== 'R') $('#spotR').value = spot.toFixed(2);
+    if (from !== 'S') $('#spotS').value = spot.toFixed(2);
+    store.set('mm_spot', String(spot));
+  }
+  ['R', 'S'].forEach(function (k) {
+    $('#spot' + k).addEventListener('input', function (e) { var v = parseFloat(e.target.value); if (v >= 0) { spot = v; applySpot(k); } });
+  });
+  applySpot();
+
+  /* ---------- Large text ---------- */
+  function setLarge(on) { document.documentElement.classList.toggle('large', on); $('#largeSw').setAttribute('aria-checked', on ? 'true' : 'false'); store.set('mm_large', on ? '1' : '0'); }
+  $('#largeSw').addEventListener('click', function () { setLarge($('#largeSw').getAttribute('aria-checked') !== 'true'); });
+  if (store.get('mm_large') === '1') setLarge(true);
+
+  /* ---------- Screens ---------- */
+  var navFor = { scan: 'scan', analyzing: 'scan', results: 'scan', history: 'history', about: 'about', settings: 'settings' };
+  var timer = null;
+  function show(name) {
+    $$('.screen').forEach(function (s) { s.classList.toggle('active', s.id === 's-' + name); });
+    $$('.nav').forEach(function (n) { if (n.dataset.nav === navFor[name]) n.setAttribute('aria-current', 'page'); else n.removeAttribute('aria-current'); });
+    $('#main').scrollTop = 0;
+  }
+  $$('[data-nav]').forEach(function (b) { b.addEventListener('click', function () { location.hash = b.dataset.nav; }); });
+
+  /* ---------- Photo slots ---------- */
+  var photos = { front: null, back: null };
+  function slotEl(side) { return $('.slot[data-side="' + side + '"]'); }
+  function setPhoto(side, val) {
+    photos[side] = val;
+    var el = slotEl(side), st = $('[data-stage]', el), chip = $('[data-exchip]', el);
+    if (val === 'sample') {
+      st.innerHTML = '<svg viewBox="0 0 200 200" role="img" aria-label="Example coin drawing"><use href="#coin-' + (side === 'front' ? 'front' : 'back') + '"/></svg>';
+      chip.hidden = false;
+    } else if (val) {
+      st.innerHTML = ''; var im = new Image(); im.src = val; im.alt = side + ' photo of the coin'; st.appendChild(im); chip.hidden = true;
+    }
+    el.classList.toggle('filled', !!val);
+    var ready = photos.front && photos.back;
+    $('#identify').disabled = !ready;
+    $('#goNote').textContent = ready ? 'Ready.' : (photos.front || photos.back ? 'Add the ' + (photos.front ? 'back' : 'front') + ' photo to continue.' : 'Add both photos to continue.');
+  }
+  function fromFile(side, f) { if (f && /^image\//.test(f.type)) setPhoto(side, URL.createObjectURL(f)); }
+  ['front', 'back'].forEach(function (side) {
+    var el = slotEl(side);
+    $$('[data-choose]', el).forEach(function (b) { b.addEventListener('click', function () { $('[data-file]', el).click(); }); });
+    $$('[data-camera]', el).forEach(function (b) { b.addEventListener('click', function () { $('[data-cam]', el).click(); }); });
+    $('[data-file]', el).addEventListener('change', function (e) { fromFile(side, e.target.files[0]); e.target.value = ''; });
+    $('[data-cam]', el).addEventListener('change', function (e) { fromFile(side, e.target.files[0]); e.target.value = ''; });
+    $('[data-remove]', el).addEventListener('click', function () { setPhoto(side, null); });
+    var z = $('[data-zone]', el);
+    z.addEventListener('dragover', function (e) { e.preventDefault(); z.classList.add('over'); });
+    z.addEventListener('dragleave', function () { z.classList.remove('over'); });
+    z.addEventListener('drop', function (e) { e.preventDefault(); z.classList.remove('over'); fromFile(side, e.dataTransfer.files[0]); });
+  });
+  $('#demoFill').addEventListener('click', function () { setPhoto('front', 'sample'); setPhoto('back', 'sample'); });
+
+  /* ---------- Analyzing ---------- */
+  function paintSteps(active) {
+    $$('#anSteps li').forEach(function (li, i) {
+      li.className = i < active ? 'done' : (i === active ? 'active' : '');
+      li.querySelector('.st').textContent = i < active ? '\u2713' : String(i + 1);
+      li.querySelector('.state').textContent = i < active ? 'Done' : (i === active ? 'Working' : 'Waiting');
+    });
+    var pct = Math.round((active + 0.5) / 4 * 100);
+    $('#anFill').style.width = pct + '%'; $('#anBar').setAttribute('aria-valuenow', pct);
+  }
+  function runAnalysis() {
+    show('analyzing'); var i = 0; paintSteps(0); clearInterval(timer);
+    timer = setInterval(function () {
+      i++;
+      if (i >= 4) { clearInterval(timer); $('#anFill').style.width = '100%'; location.hash = 'results'; }
+      else paintSteps(i);
+    }, 1100);
+  }
+  $('#identify').addEventListener('click', runAnalysis);
+  $('#anCancel').addEventListener('click', function () { clearInterval(timer); location.hash = 'scan'; });
+
+  /* ---------- Results actions ---------- */
+  $('#saveBtn').addEventListener('click', function () {
+    if (!hist.some(function (h) { return h.id === 'cur'; })) { hist.unshift({ id: 'cur', t: '1964 Kennedy Half Dollar', m: 'Philadelphia, no mint mark', ts: 20261206, d: 'Dec 6, 2026', lo: 12, hi: 20, y: 1964, tags: ['Silver'] }); renderHist(); }
+    toast('Saved to History (example)');
+  });
+  $('#anotherBtn').addEventListener('click', function () { setPhoto('front', null); setPhoto('back', null); location.hash = 'scan'; });
+  $('#shareBtn').addEventListener('click', function () { toast('Share and export options would open here (mockup)'); });
+  $('#retakeBtn').addEventListener('click', function () { setPhoto('back', null); location.hash = 'scan'; });
+
+  /* ---------- History ---------- */
+  var hist = [
+    { id: 'a', t: '1964 Kennedy Half Dollar', m: 'Philadelphia, no mint mark', ts: 20261206, d: 'Dec 6, 2026', lo: 12, hi: 20, y: 1964, tags: ['Silver'] },
+    { id: 'b', t: '1958-D Washington Quarter', m: 'Denver', ts: 20261205, d: 'Dec 5, 2026', lo: 6, hi: 9, y: 1958, tags: ['Silver'] },
+    { id: 'c', t: '1881-S Morgan Dollar', m: 'San Francisco', ts: 20261203, d: 'Dec 3, 2026', lo: 35, hi: 60, y: 1881, tags: ['Silver'] },
+    { id: 'd', t: '1965 Kennedy Half Dollar', m: 'No mint mark', ts: 20261129, d: 'Nov 29, 2026', lo: 5, hi: 8, y: 1965, tags: ['40% silver'] },
+    { id: 'e', t: '1942-P Jefferson Nickel', m: 'Philadelphia, wartime', ts: 20261129, d: 'Nov 29, 2026', lo: 2, hi: 4, y: 1942, tags: ['35% silver'] },
+    { id: 'f', t: '1955 Lincoln Cent', m: 'Philadelphia', ts: 20261122, d: 'Nov 22, 2026', lo: 0.1, hi: 1, y: 1955, tags: ['Check variety'] },
+    { id: 'g', t: '1972 Eisenhower Dollar', m: 'Philadelphia', ts: 20261120, d: 'Nov 20, 2026', lo: 1, hi: 3, y: 1972, tags: ['Clad'] },
+    { id: 'h', t: '1943 Lincoln Cent', m: 'Philadelphia, steel', ts: 20261118, d: 'Nov 18, 2026', lo: 0.1, hi: 1.5, y: 1943, tags: ['Steel'] }
+  ];
+  function fmt(n) { return n >= 1 ? '$' + (n % 1 ? n.toFixed(2) : n) : '$' + n.toFixed(2); }
+  function coinSvg(y, silver) {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="url(#' + (silver ? 'phFace' : 'phFaceDark') + ')" stroke="#22334d" stroke-width="2"/><circle cx="50" cy="50" r="40" fill="none" stroke="#22334d" stroke-width="1" opacity=".6"/><text x="50" y="57" text-anchor="middle" font-size="19" font-weight="700" fill="#22334d">' + y + '</text></svg>';
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function renderHist() {
+    var q = $('#hSearch').value.trim().toLowerCase(), s = $('#hSort').value;
+    var rows = hist.filter(function (h) { return !q || (h.t + ' ' + h.m + ' ' + h.y + ' ' + h.tags.join(' ')).toLowerCase().indexOf(q) > -1; });
+    rows.sort(function (a, b) {
+      if (s === 'old') return a.ts - b.ts;
+      if (s === 'val') return (b.hi + b.lo) - (a.hi + a.lo);
+      if (s === 'name') return a.t.localeCompare(b.t);
+      return b.ts - a.ts;
+    });
+    $('#hCount').textContent = rows.length + (rows.length === 1 ? ' scan' : ' scans');
+    $('#hGrid').innerHTML = rows.length ? rows.map(function (h) {
+      var silver = /silver/i.test(h.tags.join(' '));
+      return '<button class="hcard" data-open="' + h.id + '"><div class="thumb">' + coinSvg(h.y, silver) + '</div><div><div class="t">' + esc(h.t) + '</div><div class="m">' + esc(h.m) + ' &middot; ' + h.d + '</div><div class="v">Est. ' + fmt(h.lo) + ' &ndash; ' + fmt(h.hi) + '</div><div class="chips">' + h.tags.map(function (t) { return '<span class="chip' + (t === 'Check variety' ? ' warn' : '') + '">' + esc(t) + '</span>'; }).join('') + '</div></div></button>';
+    }).join('') : '<div class="empty">' + (hist.length ? 'No scans match your search.' : 'No saved scans yet. Scan a coin and choose Save to history.') + '</div>';
+    $$('[data-open]').forEach(function (b) { b.addEventListener('click', function () { location.hash = 'results'; }); });
+  }
+  $('#hSearch').addEventListener('input', renderHist);
+  $('#hSort').addEventListener('change', renderHist);
+  renderHist();
+
+  /* ---------- Clear history (two-step) ---------- */
+  function clrReset() { $('#clrWrap').innerHTML = '<button class="btn danger" id="clrBtn">Clear history</button>'; $('#clrBtn').addEventListener('click', clrAsk); }
+  function clrAsk() {
+    $('#clrWrap').innerHTML = '<span class="label" style="color:var(--warn)">Delete ' + hist.length + ' saved scans?</span><button class="btn danger" id="clrYes">Yes, clear</button><button class="btn" id="clrNo">Keep</button>';
+    $('#clrYes').addEventListener('click', function () { hist = []; renderHist(); clrReset(); toast('History cleared'); });
+    $('#clrNo').addEventListener('click', clrReset);
+  }
+  $('#clrBtn').addEventListener('click', clrAsk);
+
+  /* ---------- Routing ---------- */
+  function route() {
+    var h = (location.hash || '#scan').slice(1);
+    clearInterval(timer);
+    if (h === 'scan-filled') { setPhoto('front', 'sample'); setPhoto('back', 'sample'); show('scan'); }
+    else if (h === 'analyzing') { paintSteps(1); show('analyzing'); }
+    else if (navFor[h]) show(h);
+    else show('scan');
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
