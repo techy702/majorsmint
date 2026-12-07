@@ -140,3 +140,7 @@ Photos go only to the Worker and on to Anthropic; they are never stored. The ser
 password hash, status), sessions and the daily count, and logs only token counts and the account id. Scan history
 and metal prices stay in the browser (localStorage). No analytics or trackers. Cloudflare Workers observability is
 off.
+
+---
+
+© 2026 RevTech Dynamics LLC. All rights reserved.
