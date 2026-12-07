@@ -122,6 +122,13 @@ struct FxRates: Codable, Hashable {
     var source: String
 }
 
+struct RefineResponse: Codable {
+    var analysis: CoinAnalysis
+    var entered: Entered?
+    var refinesLeft: Int?
+    struct Entered: Codable { var year: Bool; var mintMark: Bool }
+}
+
 struct APIErrorBody: Codable {
     var error: String?
     var message: String?

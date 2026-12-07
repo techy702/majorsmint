@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import SYSTEM_PROMPT from "../../prompts/system-prompt.md";
+import { z } from "zod";
 import { AnalyzeRequest, CoinAnalysis } from "./schema";
 import {
   type User,
@@ -51,6 +52,7 @@ export default {
       if (path === "/api/me" && method === "GET") return await me(c);
       if (path === "/api/account/delete" && method === "POST") return await deleteAccount(c);
       if (path === "/api/analyze" && method === "POST") return await analyze(c);
+      if (path === "/api/refine" && method === "POST") return await refine(c);
       if (path === "/api/spot" && method === "GET") return await spot(c);
       if (path === "/api/market" && method === "GET") return await market(c);
       if (path === "/api/fx" && method === "GET") return await fx(c);
@@ -165,7 +167,7 @@ function scanLimit(env: Env, user: User): number {
 
 async function planStatus(env: Env, user: User) {
   const since = new Date(Date.now() - WINDOW_MS).toISOString();
-  const rows = await env.DB.prepare("SELECT at FROM scans WHERE user_id = ? AND at > ? ORDER BY at ASC")
+  const rows = await env.DB.prepare("SELECT at FROM scans WHERE user_id = ? AND at > ? AND kind = 'scan' ORDER BY at ASC")
     .bind(user.id, since)
     .all<{ at: string }>();
   const used = rows.results.length;
@@ -229,7 +231,7 @@ async function adminList(c: Ctx): Promise<Response> {
   if (admin instanceof Response) return admin;
   const { results } = await c.env.DB.prepare(
     `SELECT id, email, status, is_admin, tier, created_at, decided_at,
-            (SELECT COUNT(*) FROM scans s WHERE s.user_id = users.id AND s.at > ?) AS scans_24h FROM users
+            (SELECT COUNT(*) FROM scans s WHERE s.user_id = users.id AND s.at > ? AND s.kind = 'scan') AS scans_24h FROM users
      ORDER BY CASE status WHEN 'pending' THEN 0 ELSE 1 END, created_at DESC`,
   )
     .bind(new Date(Date.now() - WINDOW_MS).toISOString())
@@ -433,6 +435,112 @@ async function analyze(c: Ctx): Promise<Response> {
     return json({ error: "incomplete_result", stop_reason: response.stop_reason, ...meta }, 502);
   }
   return json({ analysis: response.parsed_output, ...meta });
+}
+
+// ---------- "Enter date or mint mark" ----------
+// When the photos didn't show the date or mint mark, the person can type them in. Claude re-works the earlier
+// result for that exact coin from text only (no photos): about 1 cent, not counted as a scan, 10 per 24 hours.
+
+const REFINE_LIMIT_PER_24H = 10;
+const MINT_MARKS = new Set(["none", "P", "D", "S", "W", "O", "CC", "C", "D", "M"]);
+
+const RefineRequest = z.object({
+  analysis: CoinAnalysis,
+  year: z.number().int().min(1700).max(new Date().getUTCFullYear() + 1).nullable(),
+  mint_mark: z.string().max(4).nullable(),
+});
+
+async function refine(c: Ctx): Promise<Response> {
+  const { request, env } = c;
+  const user = await currentUser(c);
+  if (!user) return json({ error: "unauthorized" }, 401);
+
+  // The earlier result comes from the browser or app; cap its size so nobody can pad the request (and the bill).
+  const raw = await request.text();
+  if (raw.length > 20_000) return json({ error: "bad_request", message: "That result is too large to update." }, 413);
+  let body: z.infer<typeof RefineRequest>;
+  try {
+    body = RefineRequest.parse(JSON.parse(raw));
+  } catch {
+    return json({ error: "bad_request", message: "Enter a year between 1700 and next year, and a mint mark from the list." }, 400);
+  }
+  // Only known mint marks, or up to 3 letters for anything else; no free text reaches the model.
+  const mint = body.mint_mark?.trim().toUpperCase() === "NONE" ? "none" : body.mint_mark?.trim().toUpperCase() ?? null;
+  if (mint && mint !== "none" && !MINT_MARKS.has(mint) && !/^[A-Z]{1,3}$/.test(mint)) {
+    return json({ error: "bad_mint_mark", message: "Mint mark should be a letter or two, like D, S, P, W, O or CC." }, 400);
+  }
+  if (body.year == null && mint == null) return json({ error: "nothing_entered", message: "Enter a year or a mint mark." }, 400);
+
+  // Own limit: record first, then count, so two at once cannot both slip through.
+  const now = new Date().toISOString();
+  const row = await env.DB.prepare("INSERT INTO scans (user_id, at, kind) VALUES (?, ?, 'refine') RETURNING id")
+    .bind(user.id, now)
+    .first<{ id: number }>();
+  const undo = () => env.DB.prepare("DELETE FROM scans WHERE id = ?").bind(row!.id).run();
+  const since = new Date(Date.now() - WINDOW_MS).toISOString();
+  const used = await env.DB.prepare("SELECT COUNT(*) AS n FROM scans WHERE user_id = ? AND at > ? AND kind = 'refine'")
+    .bind(user.id, since)
+    .first<{ n: number }>();
+  if ((used?.n ?? 0) > REFINE_LIMIT_PER_24H) {
+    await undo();
+    return json({ error: "refine_limit_reached", message: `You can update results ${REFINE_LIMIT_PER_24H} times per 24 hours. Try again later.` }, 429);
+  }
+
+  const entered = [
+    body.year != null ? `year ${body.year}` : null,
+    mint != null ? (mint === "none" ? "no mint mark" : `mint mark ${mint}`) : null,
+  ].filter(Boolean).join(" and ");
+
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  let response;
+  try {
+    response = await client.messages.parse({
+      model: env.MODEL,
+      max_tokens: MAX_OUTPUT_TOKENS,
+      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+      output_config: {
+        effort: env.EFFORT as "low" | "medium" | "high" | "xhigh" | "max",
+        format: zodOutputFormat(CoinAnalysis),
+      },
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text:
+                "There are no photos this time. Below is your earlier analysis of this coin from its photos, in which the " +
+                "date and/or mint mark could not be read.\n\n" +
+                JSON.stringify(body.analysis) +
+                `\n\nThe owner checked the coin in hand and reports: ${entered}. Treat that as correct. Re-work the analysis for ` +
+                "that exact coin: set the year and mint mark to the owner's values, and update the composition (some years " +
+                "changed metal), the varieties to check for that date and mint, and the value range and notes. Keep the " +
+                "estimated grade, grade notes, errors spotted and photo quality issues from the earlier analysis, because " +
+                "they came from the photos. Set retake_advice to null unless the photos still need retaking for other " +
+                "reasons. For each variety, visible_in_photo should stay \"unclear\" unless the earlier analysis saw it.",
+            },
+          ],
+        },
+      ],
+    });
+  } catch (error) {
+    await undo();
+    if (error instanceof Anthropic.RateLimitError) return json({ error: "busy_try_again" }, 503);
+    console.error("refine_failed", String(error));
+    return json({ error: "analysis_failed" }, 502);
+  }
+
+  console.log(
+    `refine user=${user.id} in=${response.usage.input_tokens} cache_read=${response.usage.cache_read_input_tokens ?? 0} out=${response.usage.output_tokens}`,
+  );
+  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens" || !response.parsed_output) {
+    return json({ error: "incomplete_result" }, 502);
+  }
+  return json({
+    analysis: response.parsed_output,
+    entered: { year: body.year != null, mint_mark: mint != null },
+    refines_left: Math.max(0, REFINE_LIMIT_PER_24H - (used?.n ?? 0)),
+  });
 }
 
 // ---------- metal prices ----------

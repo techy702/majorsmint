@@ -290,6 +290,35 @@
   </main>
 </div>
 
+<!-- Enter the date or mint mark when the photos didn't show them -->
+<div class="cropper hidden" id="refiner" role="dialog" aria-modal="true" aria-labelledby="refineTitle">
+  <div class="cropbox panel">
+    <h2 id="refineTitle">Can you read it on the coin?</h2>
+    <p class="note" id="refineText" style="margin:0 0 14px"></p>
+    <label class="field"><span>Year</span><input id="refineYear" type="number" inputmode="numeric" min="1700" max="2100" placeholder="For example 1964"></label>
+    <label class="field"><span>Mint mark</span>
+      <select id="refineMint" class="selectx" style="width:100%">
+        <option value="">I can't tell</option>
+        <option value="none">No mint mark</option>
+        <option value="P">P (Philadelphia)</option>
+        <option value="D">D (Denver)</option>
+        <option value="S">S (San Francisco)</option>
+        <option value="W">W (West Point)</option>
+        <option value="O">O (New Orleans)</option>
+        <option value="CC">CC (Carson City)</option>
+        <option value="other">Other…</option>
+      </select>
+    </label>
+    <label class="field hidden" id="refineOtherWrap"><span>Other mint mark (letters only)</span><input id="refineOther" type="text" maxlength="3" autocapitalize="characters"></label>
+    <p class="msg" id="refineMsg"></p>
+    <div class="row cropactions">
+      <button class="btn primary" id="refineOk">Update result</button>
+      <button class="btn" id="refineCancel">Not now</button>
+    </div>
+    <p class="note">This re-works the result for the date and mint mark you enter. It doesn't use one of your scans.</p>
+  </div>
+</div>
+
 <!-- Crop: frame the coin before scanning -->
 <div class="cropper hidden" id="cropper" role="dialog" aria-modal="true" aria-labelledby="cropTitle">
   <div class="cropbox panel">

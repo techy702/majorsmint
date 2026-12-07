@@ -602,6 +602,7 @@ $("#identify").addEventListener("click", async () => {
   renderResult(entry, { justScanned: true });
   location.hash = "results";
   show("results");
+  if (entry.analysis.identified && (entry.analysis.year == null || entry.analysis.mint_mark == null)) openRefiner(entry);
 });
 
 function errorText(data) {
@@ -652,6 +653,9 @@ function renderResult(entry, opts = {}) {
   const conf = Math.round((a.confidence || 0) * 100);
   const mint = a.mint_mark == null ? "Can't tell" : a.mint_mark === "none" ? "None" : a.mint_mark;
 
+  const needsDetails = a.identified && (a.year == null || a.mint_mark == null);
+  const enterBtn = el("button", { class: "btn" + (needsDetails ? " primary" : "") }, icon("search"), "Enter date or mint mark");
+  enterBtn.addEventListener("click", () => openRefiner(entry));
   const share = el("button", { class: "btn" }, icon("share"), "Share or copy");
   share.addEventListener("click", () => shareResult(entry));
   const another = el("button", { class: "btn" + (opts.justScanned ? " primary" : "") }, icon("scan"), "Scan another");
@@ -674,14 +678,15 @@ function renderResult(entry, opts = {}) {
     ),
     el("div", { class: "actions" },
       el("span", { class: "saved" }, icon("check"), opts.justScanned ? "Saved to history" : "In history"),
-      another, share,
+      needsDetails || entry.entered ? enterBtn : null, another, share,
     ),
   ));
 
   // Key facts
+  const mine = (key) => (entry.entered?.[key] ? "entered by you" : null);
   const facts = el("div", { class: "facts" },
-    fact("Year", a.year ?? "Can't read it"),
-    fact("Mint mark", mint),
+    fact("Year", a.year ?? "Can't read it", mine("year")),
+    fact("Mint mark", mint, mine("mint_mark")),
     fact("Composition", a.composition?.metal || "Not sure", a.composition?.fineness != null ? `${(a.composition.fineness * 100).toFixed(1).replace(/\.0$/, "")}% fine` : null),
   );
   if (m.ounces != null) facts.append(fact(`${m.metal === "gold" ? "Gold" : "Silver"} weight`, `${m.ounces.toFixed(4)} oz`, `troy, from ${a.composition.weight_g} g coin`));
@@ -809,6 +814,57 @@ function loadHistory() {
 function saveHistory(entry) {
   const list = [entry, ...loadHistory()].slice(0, HISTORY_MAX);
   store.set(HISTORY_KEY, JSON.stringify(list));
+}
+
+function updateHistoryEntry(updated) {
+  const list = loadHistory().map((e) => (e.id === updated.id ? updated : e));
+  store.set(HISTORY_KEY, JSON.stringify(list));
+}
+
+// ---------- "Enter date or mint mark" ----------
+function openRefiner(entry) {
+  const a = entry.analysis;
+  const missing = [a.year == null ? "the date" : null, a.mint_mark == null ? "the mint mark" : null].filter(Boolean);
+  $("#refineText").textContent = missing.length
+    ? `The photos didn't show ${missing.join(" or ")} clearly. If you can read it on the coin, enter it here and the result will be updated for that exact coin.`
+    : "Change the date or mint mark if they are wrong, and the result will be updated for that exact coin.";
+  $("#refineYear").value = a.year ?? "";
+  const known = ["none", "P", "D", "S", "W", "O", "CC"];
+  $("#refineMint").value = a.mint_mark == null ? "" : known.includes(a.mint_mark) ? a.mint_mark : "other";
+  $("#refineOther").value = a.mint_mark && !known.includes(a.mint_mark) ? a.mint_mark : "";
+  $("#refineOtherWrap").classList.toggle("hidden", $("#refineMint").value !== "other");
+  $("#refineMsg").textContent = "";
+  $("#refiner").classList.remove("hidden");
+  $("#refineYear").focus();
+
+  $("#refineMint").onchange = () => $("#refineOtherWrap").classList.toggle("hidden", $("#refineMint").value !== "other");
+  $("#refineCancel").onclick = () => $("#refiner").classList.add("hidden");
+  $("#refineOk").onclick = async () => {
+    const yearText = $("#refineYear").value.trim();
+    const year = yearText ? Number(yearText) : null;
+    const pick = $("#refineMint").value;
+    const mint = pick === "" ? null : pick === "other" ? $("#refineOther").value.trim().toUpperCase() || null : pick;
+    const msg = $("#refineMsg");
+    if (year == null && mint == null) { msg.className = "msg error"; msg.textContent = "Enter a year or pick a mint mark."; return; }
+    if (year != null && (!Number.isInteger(year) || year < 1700 || year > new Date().getFullYear() + 1)) {
+      msg.className = "msg error"; msg.textContent = "Enter a 4-digit year, like 1964."; return;
+    }
+    $("#refineOk").disabled = true;
+    msg.className = "msg"; msg.textContent = "Updating the result… a few seconds.";
+    const { ok, status, data } = await api("/api/refine", { method: "POST", body: { analysis: entry.analysis, year, mint_mark: mint } });
+    $("#refineOk").disabled = false;
+    if (status === 401) { $("#refiner").classList.add("hidden"); return timedOut(); }
+    if (!ok || !data.analysis) { msg.className = "msg error"; msg.textContent = data.message || errorText(data); return; }
+    const updated = {
+      ...entry,
+      analysis: data.analysis,
+      entered: { year: !!(data.entered?.year || entry.entered?.year), mint_mark: !!(data.entered?.mint_mark || entry.entered?.mint_mark) },
+    };
+    updateHistoryEntry(updated);
+    $("#refiner").classList.add("hidden");
+    renderResult(updated);
+    toast("Result updated");
+  };
 }
 
 for (const id of ["#hSearch", "#hSort"]) $(id).addEventListener("input", renderHistory);

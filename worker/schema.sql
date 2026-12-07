@@ -29,6 +29,7 @@ CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
 CREATE TABLE IF NOT EXISTS scans (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  at      TEXT NOT NULL
+  at      TEXT NOT NULL,
+  kind    TEXT NOT NULL DEFAULT 'scan'   -- 'scan', or 'refine' (date/mint mark typed in; own limit)
 );
 CREATE INDEX IF NOT EXISTS scans_user_at ON scans(user_id, at);

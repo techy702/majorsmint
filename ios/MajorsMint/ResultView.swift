@@ -1,8 +1,17 @@
 import SwiftUI
 
 struct ResultView: View {
-    let entry: HistoryEntry
+    @State private var entry: HistoryEntry
     var justScanned = false
+
+    init(entry: HistoryEntry, justScanned: Bool = false) {
+        _entry = State(initialValue: entry)
+        self.justScanned = justScanned
+    }
+
+    @Environment(HistoryStore.self) private var history
+    @State private var showRefine = false
+    private var needsDetails: Bool { a.identified && (a.year == nil || a.mintMark == nil) }
 
     @Environment(MarketStore.self) private var market
     @Environment(AppSettings.self) private var settings
@@ -26,6 +35,10 @@ struct ResultView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
+                if needsDetails || entry.enteredYear == true || entry.enteredMintMark == true {
+                    Button { showRefine = true } label: { Label("Enter date or mint mark", systemImage: "pencil") }
+                        .buttonStyle(needsDetails ? AnyButtonStyle(PrimaryButtonStyle()) : AnyButtonStyle(SecondaryButtonStyle()))
+                }
                 keyFacts
                 valueRange
                 varieties
@@ -47,6 +60,17 @@ struct ResultView: View {
         .toolbar {
             ShareLink(item: shareText) { Image(systemName: "square.and.arrow.up") }
         }
+        .sheet(isPresented: $showRefine) {
+            RefineSheet(analysis: entry.analysis) { response in
+                entry.analysis = response.analysis
+                if response.entered?.year == true { entry.enteredYear = true }
+                if response.entered?.mintMark == true { entry.enteredMintMark = true }
+                history.update(entry)
+            }
+            .presentationDetents([.medium, .large])
+        }
+        // Right after a scan, offer to fill in what the photos didn't show.
+        .task { if justScanned && needsDetails { showRefine = true } }
     }
 
     private var header: some View {
@@ -84,8 +108,8 @@ struct ResultView: View {
     private var keyFacts: some View {
         section("Key facts") {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                fact("Year", a.year.map(String.init) ?? "Can't read it")
-                fact("Mint mark", a.mintMarkText)
+                fact("Year", a.year.map(String.init) ?? "Can't read it", sub: entry.enteredYear == true ? "entered by you" : nil)
+                fact("Mint mark", a.mintMarkText, sub: entry.enteredMintMark == true ? "entered by you" : nil)
                 fact("Composition", a.composition.metal ?? "Not sure",
                      sub: a.composition.fineness.map { "\(($0 * 100).formatted(.number.precision(.fractionLength(0...1))))% fine" })
                 if let oz = melt.ounces {
@@ -193,5 +217,98 @@ struct ResultView: View {
         if !a.varietiesToCheck.isEmpty { lines.append("Varieties to check: \(a.varietiesToCheck.map(\.name).joined(separator: "; "))") }
         lines.append("From Majors Mint. Estimate, not an appraisal.")
         return lines.joined(separator: "\n")
+    }
+}
+
+/// Lets one button switch between the two button styles.
+struct AnyButtonStyle: ButtonStyle {
+    private let make: (Configuration) -> AnyView
+    init<S: ButtonStyle>(_ style: S) { make = { AnyView(style.makeBody(configuration: $0)) } }
+    func makeBody(configuration: Configuration) -> some View { make(configuration) }
+}
+
+/// "Can you read it on the coin?": type the year and pick the mint mark; Claude re-works the result from text.
+struct RefineSheet: View {
+    let analysis: CoinAnalysis
+    var onUpdated: (RefineResponse) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(SessionStore.self) private var session
+    @State private var yearText = ""
+    @State private var mint = ""
+    @State private var otherMint = ""
+    @State private var error: String?
+    @State private var busy = false
+
+    private static let marks: [(value: String, label: String)] = [
+        ("", "I can't tell"), ("none", "No mint mark"), ("P", "P (Philadelphia)"), ("D", "D (Denver)"),
+        ("S", "S (San Francisco)"), ("W", "W (West Point)"), ("O", "O (New Orleans)"), ("CC", "CC (Carson City)"), ("other", "Other…"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(introText).font(.subheadline).foregroundStyle(Theme.lead)
+                    TextField("Year, for example 1964", text: $yearText).keyboardType(.numberPad)
+                    Picker("Mint mark", selection: $mint) {
+                        ForEach(Self.marks, id: \.value) { Text($0.label).tag($0.value) }
+                    }
+                    if mint == "other" {
+                        TextField("Other mint mark (letters only)", text: $otherMint)
+                            .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    }
+                    if let error { Text(error).font(.footnote).foregroundStyle(Theme.bad) }
+                } footer: {
+                    Text("This re-works the result for the date and mint mark you enter. It doesn't use one of your scans.")
+                }
+                Section {
+                    Button { Task { await submit() } } label: {
+                        if busy { ProgressView() } else { Text("Update result") }
+                    }
+                    .disabled(busy)
+                }
+            }
+            .navigationTitle("Can you read it?")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Not now") { dismiss() } } }
+            .onAppear {
+                if let y = analysis.year { yearText = String(y) }
+                if let m = analysis.mintMark {
+                    if Self.marks.contains(where: { $0.value == m }) { mint = m } else { mint = "other"; otherMint = m }
+                }
+            }
+        }
+    }
+
+    private var introText: String {
+        let missing = [analysis.year == nil ? "the date" : nil, analysis.mintMark == nil ? "the mint mark" : nil].compactMap { $0 }
+        return missing.isEmpty
+            ? "Change the date or mint mark if they are wrong, and the result will be updated for that exact coin."
+            : "The photos didn't show \(missing.joined(separator: " or ")) clearly. If you can read it on the coin, enter it here and the result will be updated for that exact coin."
+    }
+
+    struct RefineBody: Encodable { var analysis: CoinAnalysis; var year: Int?; var mintMark: String? }
+
+    private func submit() async {
+        let trimmed = yearText.trimmingCharacters(in: .whitespaces)
+        let year = trimmed.isEmpty ? nil : Int(trimmed)
+        let maxYear = Calendar.current.component(.year, from: Date()) + 1
+        if !trimmed.isEmpty, year == nil || year! < 1700 || year! > maxYear { error = "Enter a 4-digit year, like 1964."; return }
+        let mark: String? = mint.isEmpty ? nil : mint == "other" ? (otherMint.isEmpty ? nil : otherMint.uppercased()) : mint
+        if year == nil && mark == nil { error = "Enter a year or pick a mint mark."; return }
+        busy = true
+        defer { busy = false }
+        do {
+            let response: RefineResponse = try await APIClient.shared.post("/api/refine", RefineBody(analysis: analysis, year: year, mintMark: mark))
+            onUpdated(response)
+            dismiss()
+        } catch APIClient.APIError.unauthorized {
+            dismiss()
+            session.notice = "You were signed out after 1 hour without activity. Please sign in again."
+            session.signedOutLocally()
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }

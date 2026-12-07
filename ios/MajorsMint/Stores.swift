@@ -147,6 +147,9 @@ struct HistoryEntry: Codable, Identifiable, Hashable {
     var analysis: CoinAnalysis
     var thumbFront: Data?
     var thumbBack: Data?
+    /// Which details the person typed in themselves ("Enter date or mint mark").
+    var enteredYear: Bool? = nil
+    var enteredMintMark: Bool? = nil
 }
 
 @MainActor @Observable
@@ -168,6 +171,12 @@ final class HistoryStore {
     func add(_ entry: HistoryEntry) {
         entries.insert(entry, at: 0)
         if entries.count > maxEntries { entries.removeLast(entries.count - maxEntries) }
+        save()
+    }
+
+    func update(_ entry: HistoryEntry) {
+        guard let i = entries.firstIndex(where: { $0.id == entry.id }) else { return }
+        entries[i] = entry
         save()
     }
 
