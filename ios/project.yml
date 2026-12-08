@@ -32,4 +32,4 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: "G79ULU2P66"   # same team as Convrt
+        DEVELOPMENT_TEAM: ""   # set your own Apple developer team ID to build
