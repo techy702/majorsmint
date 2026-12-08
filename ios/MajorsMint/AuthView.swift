@@ -20,7 +20,7 @@ struct AuthView: View {
                     Image("Logo").resizable().scaledToFit().frame(width: 104, height: 104)
                         .shadow(color: Theme.accent.opacity(0.35), radius: 16)
                     Text("Majors Mint").font(.largeTitle.bold())
-                    Text("by Majors Coin Labs").font(.subheadline).foregroundStyle(Theme.muted)
+                    Text("by RevTech Dynamics LLC").font(.subheadline).foregroundStyle(Theme.muted)
                 }
                 .padding(.top, 36)
 
@@ -64,7 +64,7 @@ struct AuthView: View {
                 }
                 .panel()
 
-                Text("Majors Mint by Majors Coin Labs, a product of RevTech Dynamics LLC · © 2026 RevTech Dynamics LLC")
+                Text("Majors Mint by RevTech Dynamics LLC · © 2026 RevTech Dynamics LLC")
                     .font(.caption2).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             }
             .padding(20)

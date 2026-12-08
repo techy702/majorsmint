@@ -3,6 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import SYSTEM_PROMPT from "../../prompts/system-prompt.md";
 import { z } from "zod";
 import { AnalyzeRequest, CoinAnalysis } from "./schema";
+import { bmcWebhook } from "./bmc-webhook";
 import {
   type User,
   APP_IDLE_MINUTES,
@@ -42,6 +43,9 @@ export default {
     try {
       if (path === "/health" && method === "GET") return json({ ok: true });
       if (!path.startsWith("/api/")) return json({ error: "not_found" }, 404);
+
+      // Buy Me a Coffee calls this from its own servers, so it is checked by signature, not by origin.
+      if (path === "/api/bmc-webhook" && method === "POST") return await bmcWebhook(request, env, ctx);
 
       // Cookie-authenticated writes must come from this site (blocks cross-site form posts).
       if (method !== "GET" && !sameOrigin(c)) return json({ error: "bad_origin" }, 403);
@@ -292,13 +296,13 @@ ${origin}/
 
 Sign in with the email and password you used to create the account.
 
-Majors Mint, by Majors Coin Labs, a product of RevTech Dynamics LLC`;
+Majors Mint by RevTech Dynamics LLC`;
   const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#1d1d1b">
 <p><strong>Good news: your Majors Mint account has been approved.</strong></p>
 <p>You can sign in now and start scanning coins.</p>
 <p><a href="${origin}/" style="display:inline-block;padding:12px 22px;border-radius:10px;background:#007FDA;color:#ffffff;text-decoration:none;font-weight:600">Open Majors Mint</a></p>
 <p>Sign in with the email and password you used to create the account.</p>
-<p style="color:#5c5a55;font-size:13px">Majors Mint, by Majors Coin Labs, a product of RevTech Dynamics LLC</p>
+<p style="color:#5c5a55;font-size:13px">Majors Mint by RevTech Dynamics LLC</p>
 </div>`;
   try {
     await env.MAILER.send({

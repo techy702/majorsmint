@@ -343,7 +343,8 @@
   .cropview { position: relative; width: min(100%, 420px); aspect-ratio: 1; margin: 0 auto; overflow: hidden; border-radius: 12px; background: #000; touch-action: none; cursor: grab; user-select: none; }
   .cropview.dragging { cursor: grabbing; }
   .cropview img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; }
-  .cropguide { position: absolute; inset: 6%; border-radius: 50%; border: 2px dashed #8cc4ffcc; box-shadow: 0 0 0 9999px #00000066; pointer-events: none; }
+  .cropguide { position: absolute; inset: 6%; border-radius: 50%; border: 2px dashed #8cc4ffcc; box-shadow: 0 0 0 9999px #00000066; pointer-events: none; transition: border-color .2s; }
+  .cropguide.ok { border-color: #8fd6a2; }
   .zoomrow { display: flex; align-items: center; gap: 14px; margin: 16px 0 6px; }
   .zoomrow input { flex: 1; accent-color: var(--accent); min-height: 40px; }
   .cropactions { display: flex; gap: 12px; margin-top: 12px; }
@@ -353,3 +354,7 @@
   .cropturn { display: flex; gap: 10px; margin-top: 4px; }
   .cropturn .btn { flex: 1; }
   .zoomrow { margin: 10px 0 2px; }
+  /* Buy Me a Coffee button: a linked picture (217x60). Shrinks to fit narrow spots like the 236px sidebar. */
+  .bmc { display: inline-block; max-width: 100%; }
+  .bmc img { display: block; max-width: 100%; height: auto; }
+  .side .foot .bmc { display: block; margin-top: 10px; }

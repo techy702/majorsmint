@@ -1,6 +1,6 @@
 # Majors Mint
 
-By Majors Coin Labs, a product of RevTech Dynamics LLC. Live at https://majorsmint.com (www redirects there;
+By RevTech Dynamics LLC. Live at https://majorsmint.com (www redirects there;
 the workers.dev address is off).
 (formerly "Vision Coin").
 

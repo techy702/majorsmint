@@ -108,7 +108,7 @@ struct AboutView: View {
                     Image("Logo").resizable().scaledToFit().frame(width: 64, height: 64)
                     VStack(alignment: .leading) {
                         Text("Majors Mint").font(.title3.bold())
-                        Text("by Majors Coin Labs, a product of RevTech Dynamics LLC").font(.caption).foregroundStyle(Theme.muted)
+                        Text("by RevTech Dynamics LLC").font(.caption).foregroundStyle(Theme.muted)
                     }
                 }
                 Text("Photograph the front and back of a coin to see its year, mint mark, metal content, melt value, known varieties to check, a rough grade and an estimated value range.")

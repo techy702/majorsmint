@@ -1,4 +1,4 @@
-// Majors Mint website (by Majors Coin Labs, RevTech Dynamics LLC). Plain JavaScript, no trackers.
+// Majors Mint website (by RevTech Dynamics LLC). Plain JavaScript, no trackers.
 // Signed in with an HttpOnly cookie set by /api/login.
 "use strict";
 
@@ -432,12 +432,105 @@ async function usePhoto(side, file) {
   else updateGo();
 }
 
+// Find the coin's rim in a small grayscale copy of the photo (a circle Hough transform on edge directions).
+// gray: Float32Array of w*h brightness values. Returns { x, y, r } as fractions of the image width/height
+// (r as a fraction of the width), or null when no clear circle is found.
+function findCoinCircle(gray, w, h) {
+  // Light 3x3 blur, then Sobel edges.
+  const b = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    let t = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) t += gray[(y + j) * w + x + i];
+    b[y * w + x] = t / 9;
+  }
+  const gx = new Float32Array(w * h), gy = new Float32Array(w * h), mag = new Float32Array(w * h);
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const p = y * w + x;
+    const sx = b[p - w + 1] + 2 * b[p + 1] + b[p + w + 1] - b[p - w - 1] - 2 * b[p - 1] - b[p + w - 1];
+    const sy = b[p + w - 1] + 2 * b[p + w] + b[p + w + 1] - b[p - w - 1] - 2 * b[p - w] - b[p - w + 1];
+    gx[p] = sx; gy[p] = sy; mag[p] = Math.hypot(sx, sy);
+  }
+  // Keep the strongest 10% of edges.
+  const sorted = Float32Array.from(mag).sort();
+  const thresh = Math.max(sorted[Math.floor(sorted.length * 0.9)], 1e-3);
+  const edges = [];
+  for (let p = 0; p < w * h; p++) if (mag[p] >= thresh) edges.push(p);
+  if (edges.length < 20) return null;
+
+  // Each edge point votes for centres along its gradient line, both directions.
+  const minSide = Math.min(w, h);
+  const rMin = Math.max(4, Math.round(minSide * 0.1)), rMax = Math.round(minSide * 0.55);
+  const acc = new Float32Array(w * h);
+  for (const p of edges) {
+    const x = p % w, y = (p - x) / w, nx = gx[p] / mag[p], ny = gy[p] / mag[p];
+    for (let r = rMin; r <= rMax; r++) for (const sgn of [1, -1]) {
+      const cx = Math.round(x + sgn * nx * r), cy = Math.round(y + sgn * ny * r);
+      if (cx >= 0 && cy >= 0 && cx < w && cy < h) acc[cy * w + cx] += 1;
+    }
+  }
+  let best = -1, bx = 0, by = 0;
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    let t = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) t += acc[(y + j) * w + x + i];
+    if (t > best) { best = t; bx = x; by = y; }
+  }
+
+  // Radius: the share of each circle's circumference that has an edge pointing at the centre.
+  const hist = new Float32Array(rMax + 2);
+  for (const p of edges) {
+    const x = p % w, y = (p - x) / w, dx = x - bx, dy = y - by, d = Math.hypot(dx, dy);
+    if (d < rMin - 1 || d > rMax + 1) continue;
+    if (Math.abs((gx[p] * dx + gy[p] * dy) / (mag[p] * d)) < 0.8) continue;
+    hist[Math.min(rMax + 1, Math.round(d))] += 1;
+  }
+  const support = (r) => (hist[r - 1] + hist[r] + hist[r + 1]) / (2 * Math.PI * r);
+  let top = 0;
+  for (let r = rMin; r <= rMax; r++) top = Math.max(top, support(r));
+  if (top < 0.35) return null;
+  // The rim is the outermost strong circle (designs inside the coin can make smaller ones).
+  let radius = rMin;
+  for (let r = rMin; r <= rMax; r++) if (support(r) >= top * 0.8) radius = r;
+  return { x: (bx + 0.5) / w, y: (by + 0.5) / h, r: radius / w };
+}
+
+// Find the coin once per photo, on a small grayscale copy. Cached on the photo so "Adjust crop" reuses it.
+function coinCircle(src) {
+  if (src.coin !== undefined) return src.coin;
+  src.coin = null;
+  try {
+    const k = 240 / Math.max(src.width, src.height);
+    const w = Math.max(16, Math.round(src.width * k)), h = Math.max(16, Math.round(src.height * k));
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(src.bitmap, 0, 0, w, h);
+    const px = ctx.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) gray[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+    src.coin = findCoinCircle(gray, w, h);
+  } catch { /* leave it unknown: the guide just stays blue */ }
+  return src.coin;
+}
+
+// True when the found coin is centred in the dotted circle and fills it without spilling over the line.
+// The guide circle is inset 6% from each side of the window (see .cropguide in style.css).
+function coinLinedUp(coin, src, view) {
+  if (!coin) return false;
+  const W = src.width, H = src.height, a = (view.rot * Math.PI) / 180;
+  const px = coin.x * W - W / 2, py = coin.y * H - H / 2;
+  const sx = view.tx + view.s * (W / 2 + px * Math.cos(a) - py * Math.sin(a));
+  const sy = view.ty + view.s * (H / 2 + px * Math.sin(a) + py * Math.cos(a));
+  const guide = view.V * 0.44, r = coin.r * W * view.s;
+  return Math.hypot(sx - view.V / 2, sy - view.V / 2) <= guide * 0.06 && r >= guide * 0.85 && r <= guide * 1.04;
+}
+
 // ---------- crop dialog ----------
 // The photo moves under a fixed square: drag to move; zoom with the slider, mouse wheel or two fingers;
 // turn it with the 90-degree buttons and the straighten slider.
 function cropPhoto(src, start) {
   return new Promise((resolve) => {
     const view = $("#cropView"), img = $("#cropImg"), zoom = $("#cropZoom"), straighten = $("#cropStraighten");
+    const guide = $("#cropView .cropguide");
+    let coin, open = true;
     $("#cropper").classList.remove("hidden");
     img.src = src.previewUrl;
     img.style.width = src.width + "px";
@@ -461,6 +554,7 @@ function cropPhoto(src, start) {
       img.style.transform = `translate(${tx}px, ${ty}px) scale(${s}) translate(${W / 2}px, ${H / 2}px) rotate(${rot}deg) translate(${-W / 2}px, ${-H / 2}px)`;
       zoom.value = String(s / cover());
       straighten.value = String(rot - Math.round(rot / 90) * 90);
+      guide.classList.toggle("ok", coinLinedUp(coin, src, { V, tx, ty, s, rot }));
     };
     const zoomAt = (newS, px, py) => { // keep the point (px, py) of the window fixed while zooming
       const qx = (px - tx) / s, qy = (py - ty) / s;
@@ -478,6 +572,8 @@ function cropPhoto(src, start) {
     if (start) { s = start.s * V; tx = start.tx * V; ty = start.ty * V; rot = start.rot || 0; }
     else { s = cover(); center(); }
     draw();
+    // Look for the coin after the dialog has painted, then recheck the guide.
+    setTimeout(() => { if (open) { coin = coinCircle(src); draw(); } }, 30);
 
     const pointers = new Map();
     let pinch = null;
@@ -523,6 +619,8 @@ function cropPhoto(src, start) {
       document.removeEventListener("keydown", onKey);
       $("#cropOk").onclick = $("#cropCancel").onclick = null;
       $("#cropper").classList.add("hidden");
+      open = false;
+      guide.classList.remove("ok");
       img.removeAttribute("src");
       resolve(result);
     };
